@@ -5,6 +5,8 @@ Video diunduh dengan yt-dlp, foto dengan gallery-dl.
 """
 from __future__ import annotations
 
+import gc
+import glob
 import json
 import mimetypes
 import os
@@ -29,12 +31,15 @@ if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 import yt_dlp  # noqa: E402
+from yt_dlp.utils import DownloadCancelled  # noqa: E402
 
 APP_DIR = Path(__file__).resolve().parent
 APP_ID = "sosmed-downloader"
 HOST = "127.0.0.1"
 BASE_PORT = 8765
 CONFIG_PATH = APP_DIR / "config.json"
+HISTORY_PATH = APP_DIR / "history.json"
+HISTORY_LIMIT = 300
 COOKIE_FILE = APP_DIR / "cookies.txt"
 DEFAULT_DIR = Path.home() / "Downloads" / "Sosmed Downloader"
 IDLE_EXIT_SECONDS = 300
@@ -59,6 +64,7 @@ LOGIN_HINTS = ("login", "log in", "logged", "cookies", "private", "authenticat",
                "sign in", "restricted", "not authorized", "unauthorized", "401", "403")
 
 lock = threading.Lock()
+history_lock = threading.Lock()
 jobs: dict[str, dict] = {}
 job_order: list[str] = []
 slots = threading.Semaphore(2)
@@ -145,7 +151,8 @@ def file_entry(path: str) -> dict:
         size = os.path.getsize(path)
     except OSError:
         size = 0
-    return {"name": os.path.basename(path), "path": path, "size": human(size), "kind": file_kind(path)}
+    return {"name": os.path.basename(path), "path": path, "size": human(size), "bytes": size,
+            "kind": file_kind(path)}
 
 
 def clean_error(text: str) -> str:
@@ -175,6 +182,10 @@ class QuietLogger:
 
 def run_ytdlp(job: dict, dest: Path, audio_only: bool) -> list[str]:
     def hook(d: dict) -> None:
+        if job.get("_cancel"):
+            raise DownloadCancelled("Dibatalkan")
+        if d.get("tmpfilename"):
+            job["_tmp"].add(d["tmpfilename"])
         status = d.get("status")
         if status == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate")
@@ -228,12 +239,17 @@ def run_ytdlp(job: dict, dest: Path, audio_only: bool) -> list[str]:
 
     files: list[str] = []
     titles: list[str] = []
+    uploaders: list[str] = []
 
     def walk(node: dict | None) -> None:
         if not node:
             return
         if node.get("title"):
             titles.append(str(node["title"]))
+        for key in ("uploader", "channel", "uploader_id"):
+            if node.get(key):
+                uploaders.append(str(node[key]))
+                break
         if "entries" in node:
             for entry in node.get("entries") or []:
                 walk(entry)
@@ -246,6 +262,8 @@ def run_ytdlp(job: dict, dest: Path, audio_only: bool) -> list[str]:
     walk(info)
     if titles and not job.get("title"):
         set_job(job, title=titles[0][:140])
+    if uploaders and not job.get("uploader"):
+        set_job(job, uploader=uploaders[0][:60])
     return files
 
 
@@ -267,6 +285,7 @@ def run_gallery(job: dict, dest: Path) -> list[str]:
         cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
         text=True, encoding="utf-8", errors="replace", env=env, creationflags=NO_WINDOW,
     )
+    job["_proc"] = proc
     files: list[str] = []
     messages: list[str] = []
     assert proc.stdout is not None
@@ -282,7 +301,8 @@ def run_gallery(job: dict, dest: Path) -> list[str]:
         else:
             messages.append(line)
     proc.wait()
-    if not files:
+    job["_proc"] = None
+    if not files and not job.get("_cancel"):
         errors = [m for m in messages if "[error]" in m] or messages
         text = re.sub(r"^\[[^\]]+\]\[[^\]]+\]\s*", "", errors[-1]) if errors else "Tidak ada foto yang ditemukan di link ini."
         raise RuntimeError(clean_error(text))
@@ -291,8 +311,36 @@ def run_gallery(job: dict, dest: Path) -> list[str]:
 
 # ------------------------------------------------------------------ pekerjaan
 
+def drop_job(job: dict) -> None:
+    with lock:
+        jobs.pop(job["id"], None)
+        if job["id"] in job_order:
+            job_order.remove(job["id"])
+
+
+def cleanup_cancelled(job: dict) -> None:
+    """Buang potongan file yang belum selesai, lalu hapus job dari daftar."""
+    drop_job(job)
+    # Diulang beberapa kali: potongan video yang sedang ditulis baru bisa dihapus setelah dilepas.
+    for _attempt in range(3):
+        gc.collect()
+        for tmp in list(job.get("_tmp") or ()):
+            leftovers = [tmp, *glob.glob(glob.escape(tmp) + "-Frag*")]
+            if tmp.endswith(".part"):
+                leftovers.append(tmp[:-5] + ".ytdl")
+            for leftover in leftovers:
+                try:
+                    os.remove(leftover)
+                except OSError:
+                    pass
+        time.sleep(0.8)
+
+
 def process(job: dict) -> None:
     with slots:
+        if job.get("_cancel") or job["id"] not in jobs:
+            drop_job(job)
+            return
         set_job(job, status="running", detail="Mengambil info post…")
         mode = job["mode"]
         folder = PLATFORM_NAMES.get(job["platform"], "Lainnya")
@@ -309,7 +357,11 @@ def process(job: dict) -> None:
             try:
                 files += run_ytdlp(job, dest, audio_only=(mode == "audio"))
             except Exception as exc:  # yt-dlp melempar banyak jenis error
-                errors.append(clean_error(exc))
+                if not job.get("_cancel"):
+                    errors.append(clean_error(exc))
+        if job.get("_cancel"):
+            cleanup_cancelled(job)
+            return
 
         has_video = any(file_kind(f) == "video" for f in files)
         if mode == "photo" or (mode == "auto" and not has_video):
@@ -320,11 +372,15 @@ def process(job: dict) -> None:
                         files.append(path)
             except Exception as exc:
                 errors.append(clean_error(exc))
+        if job.get("_cancel"):
+            cleanup_cancelled(job)
+            return
 
         if files:
-            set_job(job, status="done", progress=100, detail="",
+            set_job(job, status="done", progress=100, detail="", finished=time.time(),
                     files=[file_entry(f) for f in files],
                     title=job.get("title") or os.path.basename(files[0]))
+            save_history()
             return
 
         raw = " | ".join(dict.fromkeys(errors)) or "Tidak ada media yang bisa diunduh."
@@ -335,24 +391,75 @@ def process(job: dict) -> None:
             friendly = "Link ini tidak dikenali. Pastikan yang ditempel adalah link post, bukan link profil atau beranda."
         else:
             friendly = "Gagal mengunduh. Cek lagi link-nya, atau jalankan Update.bat kalau situsnya baru berubah."
-        set_job(job, status="error", error=friendly, error_detail=raw, detail="", progress=None)
+        set_job(job, status="error", error=friendly, error_detail=raw, detail="", progress=None,
+                finished=time.time())
 
 
-def add_job(url: str, mode: str) -> dict:
-    job = {
+# ------------------------------------------------------------------- riwayat
+
+def save_history() -> None:
+    with lock:
+        done = [{k: v for k, v in jobs[i].items() if not k.startswith("_")}
+                for i in job_order if jobs[i]["status"] == "done"][:HISTORY_LIMIT]
+    with history_lock:
+        tmp = HISTORY_PATH.with_suffix(".tmp")
+        try:
+            tmp.write_text(json.dumps(done, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, HISTORY_PATH)
+        except OSError:
+            pass
+
+
+def load_history() -> None:
+    try:
+        data = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if not isinstance(data, list):
+        return
+    for item in data:
+        if not isinstance(item, dict) or not isinstance(item.get("files"), list):
+            continue
+        paths = [f.get("path") for f in item["files"] if isinstance(f, dict)]
+        files = [file_entry(p) for p in paths if isinstance(p, str) and os.path.isfile(p)]
+        url = item.get("url")
+        if not files or not isinstance(url, str):
+            continue
+        job = new_job(url, item.get("mode") if item.get("mode") in MODES else "auto")
+        job.update(status="done", progress=100, detail="", files=files,
+                   title=str(item.get("title") or files[0]["name"])[:140],
+                   uploader=str(item.get("uploader") or "")[:60],
+                   created=float(item.get("created") or time.time()),
+                   finished=float(item.get("finished") or item.get("created") or time.time()))
+        jobs[job["id"]] = job
+        job_order.append(job["id"])
+
+
+def new_job(url: str, mode: str) -> dict:
+    return {
         "id": uuid.uuid4().hex[:12],
         "url": url,
         "platform": detect_platform(url) or "other",
         "mode": mode,
         "status": "queued",
         "title": "",
+        "uploader": "",
         "progress": None,
         "detail": "Menunggu giliran…",
         "files": [],
         "error": "",
         "error_detail": "",
         "created": time.time(),
+        "finished": None,
+        # Kunci berawalan "_" hanya untuk dipakai di dalam server.
+        "_cancel": False,
+        "_tmp": set(),
+        "_proc": None,
     }
+
+
+def add_job(url: str, mode: str) -> dict:
+    job = new_job(url, mode)
     with lock:
         jobs[job["id"]] = job
         job_order.insert(0, job["id"])
@@ -361,7 +468,7 @@ def add_job(url: str, mode: str) -> dict:
 
 
 def public_job(job: dict) -> dict:
-    out = {k: v for k, v in job.items() if k != "files"}
+    out = {k: v for k, v in job.items() if k != "files" and not k.startswith("_")}
     out["platform_name"] = PLATFORM_NAMES.get(job["platform"], "Lainnya")
     out["files"] = [{k: v for k, v in f.items() if k != "path"} for f in job["files"]]
     return out
@@ -586,10 +693,39 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": True})
 
         elif path == "/api/clear":
+            wanted = ("error",) if data.get("what") == "errors" else ("done", "error")
             with lock:
-                for job_id in [i for i in job_order if jobs[i]["status"] in ("done", "error")]:
+                for job_id in [i for i in job_order if jobs[i]["status"] in wanted]:
                     job_order.remove(job_id)
                     del jobs[job_id]
+            save_history()
+            self.send_json({"ok": True})
+
+        elif path in ("/api/cancel", "/api/remove", "/api/retry"):
+            with lock:
+                job = jobs.get(str(data.get("job")))
+            if not job:
+                self.send_json({"error": "Unduhan itu sudah tidak ada di daftar."}, 404)
+                return
+            active = job["status"] in ("queued", "running")
+            if path == "/api/cancel" and active:
+                job["_cancel"] = True
+                if job["status"] == "queued":
+                    drop_job(job)
+                else:
+                    set_job(job, detail="Membatalkan…")
+                    proc = job.get("_proc")
+                    if proc is not None:
+                        try:
+                            proc.terminate()
+                        except OSError:
+                            pass
+            elif path == "/api/remove" and not active:
+                drop_job(job)
+                save_history()
+            elif path == "/api/retry" and job["status"] == "error":
+                drop_job(job)
+                add_job(job["url"], job["mode"])
             self.send_json({"ok": True})
 
         elif path == "/api/quit":
@@ -654,6 +790,7 @@ def main() -> None:
         sys.exit(1)
 
     server.daemon_threads = True
+    load_history()
     url = f"http://{HOST}:{server.server_address[1]}/"
     print(f"Sosmed Downloader berjalan di {url}")
     threading.Thread(target=idle_watchdog, args=(server,), daemon=True).start()

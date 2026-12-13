@@ -15,6 +15,14 @@ Pilihan jenis unduhan:
 - **Foto** - semua gambar di post.
 - **Audio MP3** - suaranya saja.
 
+## Fitur tampilan
+
+- **Galeri**: semua hasil unduhan tampil sebagai kisi, bisa disaring per platform, dan tetap ada saat app dibuka lagi.
+- **Pratinjau**: klik hasil unduhan untuk memutar video atau melihat foto langsung di app.
+- **Tempel di mana saja**: `Ctrl+V` di jendela app, atau seret link ke jendela untuk langsung mengunduh.
+- **Batal dan coba lagi**: unduhan yang sedang jalan bisa dibatalkan, yang gagal bisa diulang.
+- **Tema** terang, gelap, atau ikut sistem.
+
 ## Post privat atau yang wajib login
 
 Buka **Pengaturan** lalu pilih browser tempat kamu sudah login. Foto Instagram hampir selalu butuh ini.
