@@ -95,3 +95,5 @@ Pas dijalankan, app bikin server kecil di `127.0.0.1` yang cuma bisa diakses dar
 Pakai app ini buat konten milikmu sendiri atau yang memang boleh kamu simpan, dan hormati hak pembuat kontennya.
 
 App ini proyek mandiri, nggak berafiliasi dengan Instagram, TikTok, Facebook, maupun X. Nama dan logo tiap platform adalah merek dagang pemiliknya masing-masing, dan di sini cuma dipakai sebagai penanda link-nya dari mana. Bentuk ikonnya diambil dari [Simple Icons](https://simpleicons.org/).
+
+Kodenya berlisensi [MIT](LICENSE). Singkatnya: bebas kamu pakai, ubah, dan bagiin lagi, asal catatan lisensinya tetap ikut.
