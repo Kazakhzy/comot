@@ -1,0 +1,13 @@
+# Lingkungan Python
+.venv/
+__pycache__/
+*.pyc
+
+# Data pribadi: jangan pernah ikut ter-push
+cookies.txt
+config.json
+history.json
+
+# Sisa unduhan yang belum selesai
+*.part
+*.ytdl

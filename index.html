@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sosmed Downloader</title>
+<style>
+  :root {
+    --bg: #f4f5f9; --card: #ffffff; --line: #e1e4ee; --text: #171a26; --muted: #646b80;
+    --accent: #5b4bdb; --accent-ink: #ffffff; --soft: #eeecfd; --ok: #18794e; --bad: #c0362c;
+    --bad-soft: #fdecea; --tile: #e9ebf3; --shadow: 0 1px 2px rgba(20,24,40,.06), 0 8px 24px rgba(20,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10121a; --card: #191c28; --line: #2a2e40; --text: #eceef6; --muted: #9aa1b8;
+      --accent: #8b7dff; --accent-ink: #11121c; --soft: #24223f; --ok: #54c794; --bad: #ff8478;
+      --bad-soft: #3a1f1f; --tile: #232738; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .logo { width: 44px; height: 44px; border-radius: 13px; background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center; flex: none; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); padding: 8px 14px; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+    font-weight: 600; padding: 10px 22px; }
+  button.primary:disabled { opacity: .55; cursor: default; }
+  button.ghost { border-color: transparent; background: transparent; color: var(--muted); padding: 6px 10px; }
+  button.ghost:hover { color: var(--text); background: var(--tile); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 18px; }
+  textarea { width: 100%; min-height: 78px; resize: vertical; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--bg); color: var(--text); padding: 12px 14px; font: inherit; }
+  textarea::placeholder { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; margin: 10px 0 12px; }
+  .chip, .badge { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px;
+    background: var(--tile); color: var(--muted); white-space: nowrap; }
+  .p-instagram { background: #fbe4f1; color: #a51266; }
+  .p-tiktok { background: #dff6f5; color: #0b6b68; }
+  .p-facebook { background: #e1ecff; color: #1650b8; }
+  .p-x { background: #e6e7ea; color: #1c1e24; }
+  @media (prefers-color-scheme: dark) {
+    .p-instagram { background: #47193a; color: #ff9fd3; }
+    .p-tiktok { background: #123d3c; color: #7fe6e1; }
+    .p-facebook { background: #1b2f58; color: #9dc0ff; }
+    .p-x { background: #2f3240; color: #e9eaf0; }
+  }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 6px 13px; border-radius: 9px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .notice { border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px;
+    background: var(--bad-soft); color: var(--bad); display: none; }
+  .notice.show { display: block; }
+  h2 { font-size: 15px; margin: 0; }
+  .listhead { display: flex; align-items: center; gap: 8px; margin: 28px 2px 10px; }
+  .listhead .spacer { flex: 1; }
+  .empty { text-align: center; color: var(--muted); padding: 34px 10px; border: 1px dashed var(--line);
+    border-radius: 16px; }
+  .job { margin-bottom: 10px; padding: 14px 16px; }
+  .jobtop { display: flex; align-items: center; gap: 10px; }
+  .jobtitle { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .state { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .state.done { color: var(--ok); } .state.error { color: var(--bad); }
+  .url { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .bar { height: 6px; border-radius: 99px; background: var(--tile); overflow: hidden; margin-top: 12px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  .bar.unknown i { width: 35%; animation: slide 1.2s ease-in-out infinite; }
+  @keyframes slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .bar.unknown i { animation: none; width: 100%; opacity: .4; } .bar i { transition: none; } }
+  .detail { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .err { margin-top: 10px; background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .err details { margin-top: 6px; font-size: 12px; opacity: .85; word-break: break-word; }
+  .files { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+  .tile { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--tile);
+    border: 1px solid var(--line); padding: 0; display: block; width: 100%; }
+  .tile img, .tile video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .tile .tag { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.66); color: #fff;
+    font-size: 11px; border-radius: 6px; padding: 2px 6px; }
+  .tile .icon { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+  .tile .play { position: absolute; inset: 0; display: grid; place-items: center; }
+  .tile .play span { width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,.6); display: grid; place-items: center; }
+  .jobactions { display: flex; gap: 6px; margin-top: 10px; }
+  .jobactions button { font-size: 13px; padding: 5px 11px; }
+  #settings { margin-top: 26px; }
+  #settings summary { cursor: pointer; font-weight: 600; list-style-position: inside; }
+  .field { margin-top: 16px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .field input, .field select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 12px; }
+  .field input { flex: 1; min-width: 220px; }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 18px; text-align: center; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 9px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+    </div>
+    <div>
+      <h1>Sosmed Downloader</h1>
+      <div class="sub">Instagram · TikTok · Facebook · X</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="ghost" id="quit" title="Tutup app sepenuhnya">Keluar</button>
+  </header>
+
+  <div class="notice" id="offline">App sudah berhenti. Jalankan lagi <b>Jalankan.bat</b> untuk membukanya.</div>
+  <div class="notice" id="noffmpeg">ffmpeg tidak ditemukan, jadi sebagian video mungkin turun tanpa kualitas terbaik dan mode Audio tidak bisa dipakai.</div>
+
+  <section class="card">
+    <textarea id="links" placeholder="Tempel link post di sini. Bisa lebih dari satu, pisahkan dengan baris baru." aria-label="Link post" spellcheck="false"></textarea>
+    <div class="chips" id="chips" aria-live="polite"></div>
+    <div class="row">
+      <div class="seg" id="modes" role="group" aria-label="Jenis unduhan">
+        <button type="button" data-mode="auto" aria-pressed="true">Otomatis</button>
+        <button type="button" data-mode="video" aria-pressed="false">Video</button>
+        <button type="button" data-mode="photo" aria-pressed="false">Foto</button>
+        <button type="button" data-mode="audio" aria-pressed="false">Audio MP3</button>
+      </div>
+      <div style="flex:1"></div>
+      <button type="button" id="paste">Tempel</button>
+      <button type="button" class="primary" id="go">Download</button>
+    </div>
+    <p class="hint" id="modehint"></p>
+  </section>
+
+  <div class="listhead">
+    <h2>Unduhan</h2>
+    <div class="spacer"></div>
+    <button class="ghost" id="clear">Bersihkan daftar</button>
+    <button id="openfolder">Buka folder</button>
+  </div>
+  <div id="jobs"></div>
+  <div class="empty" id="empty">Belum ada unduhan. Salin link post dari Instagram, TikTok, Facebook, atau X lalu tempel di atas.</div>
+
+  <details class="card" id="settings">
+    <summary>Pengaturan</summary>
+    <div class="field">
+      <label for="folder">Folder simpan</label>
+      <div class="row">
+        <input id="folder" type="text" spellcheck="false">
+        <button type="button" id="pick">Pilih…</button>
+        <button type="button" id="savefolder">Simpan</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="cookies">Login untuk post privat atau yang wajib login</label>
+      <select id="cookies">
+        <option value="none">Tanpa login (post publik saja)</option>
+        <option value="firefox">Pakai login dari Firefox</option>
+        <option value="chrome">Pakai login dari Chrome</option>
+        <option value="edge">Pakai login dari Edge</option>
+        <option value="brave">Pakai login dari Brave</option>
+        <option value="file">Pakai file cookies.txt di folder app</option>
+      </select>
+      <p class="hint">App membaca cookie login dari browser itu di komputer ini saja, tidak dikirim ke mana pun selain ke situs sosmed-nya. Firefox paling lancar; Chrome dan Edge kadang menolak dibaca saat browsernya sedang terbuka.</p>
+    </div>
+    <div class="foot" id="versions"></div>
+  </details>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const PLATFORMS = [
+  ['instagram', 'Instagram', ['instagram.com', 'instagr.am']],
+  ['tiktok', 'TikTok', ['tiktok.com']],
+  ['facebook', 'Facebook', ['facebook.com', 'fb.watch', 'fb.com']],
+  ['x', 'X', ['x.com', 'twitter.com', 't.co']],
+];
+const HINTS = {
+  auto: 'Otomatis: ambil videonya kalau ada, kalau tidak ada ambil fotonya.',
+  video: 'Video: hanya mengambil video dengan kualitas terbaik (MP4).',
+  photo: 'Foto: mengambil semua gambar di post, termasuk post berisi banyak foto.',
+  audio: 'Audio MP3: hanya mengambil suara dari videonya.',
+};
+const STATE_TEXT = { queued: 'Menunggu', running: 'Mengunduh…', done: 'Selesai', error: 'Gagal' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let mode = 'auto';
+let rendered = new Map();
+let folderDirty = false;
+let toastTimer;
+
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan.');
+  return data;
+}
+
+function platformOf(link) {
+  try {
+    const host = new URL(/^https?:\/\//i.test(link) ? link : 'https://' + link).hostname.toLowerCase();
+    for (const [key, name, domains] of PLATFORMS) {
+      if (domains.some((d) => host === d || host.endsWith('.' + d))) return [key, name];
+    }
+  } catch (e) { /* bukan link */ }
+  return null;
+}
+
+function updateChips() {
+  const links = $('links').value.split(/\s+/).filter((s) => s.includes('.'));
+  $('chips').innerHTML = links.map((l) => {
+    const p = platformOf(l);
+    return p ? `<span class="chip p-${p[0]}">${p[1]}</span>` : '<span class="chip">Situs lain</span>';
+  }).join('');
+}
+
+function setMode(next) {
+  mode = next;
+  document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  $('modehint').textContent = HINTS[mode];
+}
+
+async function startDownload() {
+  const text = $('links').value.trim();
+  if (!text) { toast('Tempel dulu link post yang mau diunduh.'); $('links').focus(); return; }
+  $('go').disabled = true;
+  try {
+    await api('/api/download', { text, mode });
+    $('links').value = '';
+    updateChips();
+    refresh();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    $('go').disabled = false;
+  }
+}
+
+const ICONS = {
+  audio: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+  file: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  play: '<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>',
+};
+
+function tileHtml(job, file, index) {
+  const src = `/files/${job.id}/${index}`;
+  let inner;
+  if (file.kind === 'image') inner = `<img src="${src}" alt="" loading="lazy">`;
+  else if (file.kind === 'video') inner = `<video src="${src}#t=0.1" preload="metadata" muted playsinline></video><div class="play">${ICONS.play}</div>`;
+  else inner = `<div class="icon">${ICONS[file.kind] || ICONS.file}</div>`;
+  return `<button class="tile" data-open="${index}" title="Buka ${esc(file.name)}" aria-label="Buka ${esc(file.name)}">${inner}<span class="tag">${esc(file.size)}</span></button>`;
+}
+
+function jobHtml(job) {
+  const active = job.status === 'queued' || job.status === 'running';
+  const title = job.title || (active ? 'Mengambil info…' : 'Post ' + job.platform_name);
+  let html = `<div class="jobtop">
+      <span class="badge p-${esc(job.platform)}">${esc(job.platform_name)}</span>
+      <div class="jobtitle">${esc(title)}</div>
+      <span class="state ${job.status}">${STATE_TEXT[job.status]}${job.status === 'done' ? ' · ' + job.files.length + ' file' : ''}</span>
+    </div>
+    <div class="url">${esc(job.url)}</div>`;
+  if (active) {
+    const known = typeof job.progress === 'number';
+    html += `<div class="bar ${known ? '' : 'unknown'}" role="progressbar" aria-label="Progres unduhan"${known ? ` aria-valuenow="${Math.round(job.progress)}" aria-valuemin="0" aria-valuemax="100"` : ''}><i style="${known ? 'width:' + job.progress + '%' : ''}"></i></div>
+      <div class="detail">${esc(job.detail)}</div>`;
+  }
+  if (job.status === 'error') {
+    html += `<div class="err">${esc(job.error)}${job.error_detail ? `<details><summary>Detail teknis</summary>${esc(job.error_detail)}</details>` : ''}</div>`;
+  }
+  if (job.status === 'done') {
+    html += `<div class="files">${job.files.map((f, i) => tileHtml(job, f, i)).join('')}</div>
+      <div class="jobactions"><button data-reveal="0">Tampilkan di folder</button></div>`;
+  }
+  return html;
+}
+
+function renderJobs(jobs) {
+  const box = $('jobs');
+  const ids = new Set(jobs.map((j) => j.id));
+  for (const [id, entry] of rendered) {
+    if (!ids.has(id)) { entry.el.remove(); rendered.delete(id); }
+  }
+  jobs.forEach((job, pos) => {
+    const key = JSON.stringify(job);
+    let entry = rendered.get(job.id);
+    if (!entry) {
+      const el = document.createElement('article');
+      el.className = 'card job';
+      el.dataset.id = job.id;
+      entry = { el, key: '' };
+      rendered.set(job.id, entry);
+    }
+    if (entry.key !== key) { entry.el.innerHTML = jobHtml(job); entry.key = key; }
+    if (box.children[pos] !== entry.el) box.insertBefore(entry.el, box.children[pos] || null);
+  });
+  $('empty').style.display = jobs.length ? 'none' : '';
+  $('clear').style.display = jobs.some((j) => j.status === 'done' || j.status === 'error') ? '' : 'none';
+}
+
+let pollTimer;
+async function refresh() {
+  clearTimeout(pollTimer);
+  let delay = 2500;
+  try {
+    const state = await api('/api/state');
+    $('offline').classList.remove('show');
+    $('noffmpeg').classList.toggle('show', !state.ffmpeg);
+    renderJobs(state.jobs);
+    if (!folderDirty && document.activeElement !== $('folder')) $('folder').value = state.config.download_dir;
+    if (document.activeElement !== $('cookies')) $('cookies').value = state.config.cookies;
+    $('versions').textContent = `yt-dlp ${state.versions['yt-dlp']} · gallery-dl ${state.versions['gallery-dl']} · jalankan Update.bat kalau unduhan mulai sering gagal`;
+    if (state.jobs.some((j) => j.status === 'queued' || j.status === 'running')) delay = 700;
+  } catch (e) {
+    $('offline').classList.add('show');
+    delay = 4000;
+  }
+  pollTimer = setTimeout(refresh, delay);
+}
+
+$('links').addEventListener('input', updateChips);
+$('links').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); startDownload(); }
+});
+$('go').addEventListener('click', startDownload);
+$('modes').addEventListener('click', (e) => { if (e.target.dataset.mode) setMode(e.target.dataset.mode); });
+$('paste').addEventListener('click', async () => {
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    if (!text) { toast('Clipboard kosong.'); return; }
+    const box = $('links');
+    box.value = box.value.trim() ? box.value.trim() + '\n' + text : text;
+    updateChips();
+  } catch (e) {
+    $('links').focus();
+    toast('Tekan Ctrl+V untuk menempel.');
+  }
+});
+$('jobs').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button');
+  const card = e.target.closest('.job');
+  if (!btn || !card) return;
+  try {
+    if (btn.dataset.open !== undefined) await api('/api/open', { job: card.dataset.id, file: Number(btn.dataset.open) });
+    else if (btn.dataset.reveal !== undefined) await api('/api/reveal', { job: card.dataset.id, file: 0 });
+  } catch (err) { toast(err.message); }
+});
+$('openfolder').addEventListener('click', () => api('/api/open-folder', {}).catch((e) => toast(e.message)));
+$('clear').addEventListener('click', () => api('/api/clear', {}).then(refresh).catch((e) => toast(e.message)));
+$('folder').addEventListener('input', () => { folderDirty = true; });
+async function saveFolder() {
+  try {
+    await api('/api/config', { download_dir: $('folder').value });
+    folderDirty = false;
+    toast('Folder simpan diganti.');
+    refresh();
+  } catch (e) { toast(e.message); }
+}
+$('savefolder').addEventListener('click', saveFolder);
+$('pick').addEventListener('click', async () => {
+  try {
+    const res = await api('/api/pick-folder', {});
+    if (res.path) { $('folder').value = res.path; await saveFolder(); }
+  } catch (e) { toast(e.message); }
+});
+$('cookies').addEventListener('change', () => {
+  api('/api/config', { cookies: $('cookies').value }).then(() => toast('Pengaturan login disimpan.')).catch((e) => toast(e.message));
+});
+$('quit').addEventListener('click', async () => {
+  try { await api('/api/quit', {}); } catch (e) { /* server sudah mati */ }
+  clearTimeout(pollTimer);
+  window.close();
+  $('offline').classList.add('show');
+});
+
+setMode('auto');
+refresh();
+</script>
+</body>
+</html>
