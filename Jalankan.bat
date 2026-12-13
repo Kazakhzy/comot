@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
-  echo Menyiapkan aplikasi untuk pertama kali, tunggu sebentar...
+  echo Baru pertama kali dibuka, jadi disiapin dulu ya. Sebentar aja...
   python -m venv .venv || goto :gagal
   ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt || goto :gagal
 )
@@ -10,6 +10,6 @@ exit /b 0
 
 :gagal
 echo.
-echo Gagal menyiapkan aplikasi. Pastikan Python sudah terpasang dan internet tersambung.
+echo Waduh, gagal nyiapin app-nya. Coba cek Python sudah terpasang dan internetnya nyambung.
 pause
 exit /b 1

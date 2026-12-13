@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sosmed Downloader</title>
+<title>Comot</title>
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>
   /* Warna suasana didaftarkan sebagai <color> supaya bisa beranimasi saat platform berganti. */
   @property --a1 { syntax: '<color>'; inherits: true; initial-value: #7c5cff; }
@@ -45,6 +47,19 @@
   html[data-theme="light"] :focus-visible { outline-color: var(--a3); }
   [hidden] { display: none !important; }
 
+  /* ---------- ikon platform ---------- */
+  .brand { display: grid; place-items: center; flex: none; color: #fff; }
+  .brand svg { display: block; }
+  .b-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+  .b-tiktok { background: #010101; }
+  .b-tiktok svg { filter: drop-shadow(1.3px 1.3px 0 #fe2c55) drop-shadow(-1.3px -1.3px 0 #25f4ee); }
+  .b-facebook { background: #0866ff; }
+  .b-x { background: #000; }
+  .b-tiktok, .b-x { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+  .b-other, .b-none { background: linear-gradient(135deg, var(--b1), var(--b2)); color: var(--ink); }
+  .brand.mini { width: 20px; height: 20px; border-radius: 6px; }
+  .brand.mini.b-tiktok svg { filter: drop-shadow(.6px .6px 0 #fe2c55) drop-shadow(-.6px -.6px 0 #25f4ee); }
+
   /* ---------- latar aurora ---------- */
   .aurora { position: fixed; inset: -20vh -10vw; z-index: 0; pointer-events: none; filter: blur(90px); opacity: var(--aurora); }
   .aurora i { position: absolute; border-radius: 50%; }
@@ -61,14 +76,16 @@
   .app { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 22px 24px 80px; }
 
   /* ---------- header ---------- */
-  .top { display: flex; align-items: center; gap: 12px; }
+  .top { display: flex; align-items: center; gap: 10px; }
   .mark { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--ink);
     background: linear-gradient(135deg, var(--b1), var(--b2)); box-shadow: 0 6px 22px color-mix(in srgb, var(--a1) 45%, transparent); }
-  .brand { font-weight: 700; letter-spacing: -.01em; font-size: 16px; }
+  .brandname { font-weight: 800; letter-spacing: -.03em; font-size: 20px; margin-left: 2px; }
   .top .gap { flex: 1; }
   .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass);
     display: grid; place-items: center; backdrop-filter: blur(14px); transition: background .2s, transform .15s; }
   .icon-btn:hover { background: var(--glass-2); } .icon-btn:active { transform: scale(.94); }
+  .lang-btn { width: auto; padding: 0 11px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; display: inline-flex; gap: 5px; align-items: center; }
+  .lang-btn span { opacity: .45; font-weight: 600; } .lang-btn span.on { opacity: 1; }
   .text-btn { border: 1px solid var(--line); background: var(--glass); border-radius: 12px; padding: 8px 14px;
     backdrop-filter: blur(14px); transition: background .2s; }
   .text-btn:hover { background: var(--glass-2); }
@@ -77,7 +94,8 @@
 
   /* ---------- hero ---------- */
   .hero { text-align: center; padding: 54px 0 26px; }
-  .eyebrow { margin: 0 0 14px; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow { margin: 0 0 16px; display: flex; justify-content: center; gap: 8px; }
+  .eyebrow .brand { width: 26px; height: 26px; border-radius: 8px; }
   h1 { margin: 0 auto 30px; max-width: 760px; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
     font-size: clamp(34px, 6vw, 60px); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; text-wrap: balance; }
   h1 em { font-style: normal; background: linear-gradient(100deg, var(--b1), var(--b2)); -webkit-background-clip: text;
@@ -90,8 +108,7 @@
   .bar-wrap:focus-within::before { opacity: .95; }
   .bar { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 10px; padding: 10px;
     border-radius: 24px; border: 1px solid var(--line); background: var(--field); backdrop-filter: blur(24px); box-shadow: var(--shadow); }
-  .orb { flex: none; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; color: var(--ink);
-    font-weight: 800; font-size: 14px; letter-spacing: -.02em; background: linear-gradient(135deg, var(--b1), var(--b2)); }
+  .orb { flex: none; width: 48px; height: 48px; border-radius: 16px; }
   .orb.pulse { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
   @keyframes pop { 0% { transform: scale(.7) rotate(-12deg); } 100% { transform: none; } }
   #links { flex: 1; min-width: 0; height: 48px; max-height: 170px; resize: none; border: 0; background: transparent; color: var(--text);
@@ -113,9 +130,8 @@
   .seg button[aria-pressed="true"] { background: var(--glass-2); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
   .hint { margin: 12px 0 0; color: var(--muted); font-size: 13px; min-height: 20px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line);
-    background: var(--glass); color: var(--p, var(--muted)); display: inline-flex; align-items: center; gap: 6px; }
-  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--p, var(--faint)); }
+  .chip { font-size: 12px; font-weight: 600; padding: 3px 10px 3px 4px; border-radius: 99px; border: 1px solid var(--line);
+    background: var(--glass); display: inline-flex; align-items: center; gap: 6px; }
 
   .suggest { margin: 16px auto 0; display: inline-flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 99px;
     border: 1px dashed color-mix(in srgb, var(--b1) 60%, transparent); background: var(--glass); backdrop-filter: blur(14px);
@@ -135,15 +151,16 @@
   .sec-head .meta { color: var(--muted); font-size: 13px; }
   .sec-head .gap { flex: 1; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px; }
-  .filters button { border: 1px solid var(--line); background: var(--glass); color: var(--muted); border-radius: 99px; padding: 5px 12px; font-size: 13px;
+  .filters button { border: 1px solid var(--line); background: var(--glass); color: var(--muted); border-radius: 99px; padding: 4px 12px 4px 5px; font-size: 13px;
     display: inline-flex; align-items: center; gap: 6px; }
+  .filters button.plain { padding-left: 12px; }
   .filters button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: transparent; font-weight: 600; }
   .filters button .n { opacity: .7; font-variant-numeric: tabular-nums; }
 
   /* ---------- unduhan aktif ---------- */
   .act { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 10px; border-radius: 18px;
     border: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(18px); animation: rise .3s ease; }
-  .act .orb { width: 42px; height: 42px; border-radius: 14px; font-size: 13px; background: var(--p); }
+  .act .orb { width: 42px; height: 42px; border-radius: 14px; }
   .act-main { flex: 1; min-width: 0; }
   .act-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .act-url { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -159,7 +176,8 @@
   /* ---------- gagal ---------- */
   .fail { padding: 14px 16px; margin-bottom: 10px; border-radius: 18px; background: var(--bad-bg);
     border: 1px solid color-mix(in srgb, var(--bad) 28%, transparent); animation: rise .3s ease; }
-  .fail-top { display: flex; align-items: center; gap: 10px; }
+  .fail-top { display: flex; align-items: flex-start; gap: 12px; }
+  .fail-top .brand { width: 30px; height: 30px; border-radius: 10px; margin-top: 2px; }
   .fail-msg { flex: 1; min-width: 0; }
   .fail-msg b { color: var(--bad); font-weight: 600; }
   .fail-url { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
@@ -177,8 +195,8 @@
   .tile::after { content: ""; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(180deg, rgba(0,0,0,.5) 0%, transparent 28%, transparent 52%, rgba(0,0,0,.82) 100%); }
   .t-top, .t-cap, .t-play { position: absolute; z-index: 1; }
-  .t-top { top: 10px; left: 10px; right: 10px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; }
-  .t-top .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--p); box-shadow: 0 0 10px var(--p); }
+  .t-top { top: 9px; left: 9px; right: 10px; display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; }
+  .t-top .brand { width: 24px; height: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
   .t-top .multi { margin-left: auto; background: rgba(0,0,0,.55); border-radius: 99px; padding: 1px 8px; font-variant-numeric: tabular-nums; }
   .t-cap { left: 12px; right: 12px; bottom: 10px; }
   .t-cap b { display: block; font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -188,8 +206,7 @@
     backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.3); transition: transform .25s; }
   .tile:hover .t-play span { transform: scale(1.14); }
   .tile.k-audio, .tile.k-file { background: linear-gradient(160deg, color-mix(in srgb, var(--p) 55%, #14151f), #14151f); }
-  .eq { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .eq { padding-bottom: 14%; }
+  .eq { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding-bottom: 14%; }
   .eq i { width: 7px; height: 16%; border-radius: 99px; background: #fff; opacity: .9; animation: eq 1.1s ease-in-out infinite alternate; }
   .eq i:nth-child(2) { animation-delay: -.3s; height: 26%; } .eq i:nth-child(3) { animation-delay: -.6s; height: 13%; }
   .eq i:nth-child(4) { animation-delay: -.15s; height: 22%; } .eq i:nth-child(5) { animation-delay: -.45s; height: 15%; }
@@ -205,10 +222,8 @@
   .empty h3 { margin: 18px 0 6px; color: var(--text); font-size: 17px; }
   .empty p { margin: 0 auto; max-width: 440px; }
   .orbs { display: flex; justify-content: center; gap: 12px; }
-  .orbs span { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; font-weight: 800; font-size: 13px;
-    color: #0b0c13; background: var(--p); animation: bob 3.2s ease-in-out infinite; }
-  .orbs span:nth-child(2) { animation-delay: -.8s; } .orbs span:nth-child(3) { animation-delay: -1.6s; } .orbs span:nth-child(4) { animation-delay: -2.4s; }
-  html[data-theme="light"] .orbs span, html[data-theme="light"] .act .orb { color: #fff; }
+  .orbs .brand { width: 48px; height: 48px; border-radius: 15px; animation: bob 3.2s ease-in-out infinite; }
+  .orbs .brand:nth-child(2) { animation-delay: -.8s; } .orbs .brand:nth-child(3) { animation-delay: -1.6s; } .orbs .brand:nth-child(4) { animation-delay: -2.4s; }
   @keyframes bob { 50% { transform: translateY(-9px) rotate(4deg); } }
   kbd { font: inherit; font-size: 12px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--glass-2); }
 
@@ -249,8 +264,7 @@
   .lb-text { flex: 1; min-width: 220px; }
   .lb-text b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lb-text small { opacity: .7; }
-  .lb-text .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--p); margin-bottom: 2px; }
-  .lb-text .tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--p); }
+  .lb-text .tag { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
   .lb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .lb-actions button { border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; border-radius: 12px; padding: 8px 14px; }
   .lb-actions button:hover { background: rgba(255,255,255,.18); }
@@ -272,6 +286,7 @@
     .bar { flex-wrap: wrap; } .bar .orb { display: none; } #links { flex-basis: 100%; }
     .go { flex: 1; justify-content: center; } .lb-stage { padding: 56px 12px 10px; } .lb-prev, .lb-next { top: auto; bottom: 12px; }
     .pct { display: none; } .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .brandname { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -287,177 +302,297 @@
 <div class="app" id="app">
   <header class="top">
     <div class="mark" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+      <svg width="22" height="22" viewBox="0 0 512 512" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M374 132A174 174 0 1 0 374 380" stroke-width="72"/><path d="M228 186 350 256 228 326Z" fill="currentColor" stroke-width="28"/></svg>
     </div>
-    <div class="brand">Sosmed Downloader</div>
+    <div class="brandname">Comot</div>
     <div class="gap"></div>
-    <button class="icon-btn" id="themeBtn" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap"></button>
-    <button class="icon-btn" id="settingsBtn" title="Pengaturan" aria-label="Pengaturan">
+    <button class="icon-btn lang-btn" id="langBtn" data-t-title="lang_title"><span data-lang="id">ID</span><span data-lang="en">EN</span></button>
+    <button class="icon-btn" id="themeBtn" data-t-title="theme_title"></button>
+    <button class="icon-btn" id="settingsBtn" data-t-title="settings">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg>
     </button>
-    <button class="text-btn quiet" id="quit" title="Tutup app sepenuhnya">Keluar</button>
+    <button class="text-btn quiet" id="quit" data-t="quit"></button>
   </header>
 
   <section class="hero">
-    <p class="eyebrow">Instagram · TikTok · Facebook · X</p>
-    <h1>Tempel link-nya, <em id="tagline">sisanya beres.</em></h1>
+    <p class="eyebrow" id="eyebrow" aria-label="Instagram, TikTok, Facebook, X"></p>
+    <h1><span data-t="h1"></span> <em id="tagline"></em></h1>
 
-    <div class="notice" id="offline" hidden>App sudah berhenti. Jalankan lagi <b>Jalankan.bat</b> untuk membukanya.</div>
-    <div class="notice" id="noffmpeg" hidden>ffmpeg tidak ditemukan, jadi sebagian video mungkin tidak turun dengan kualitas terbaik dan mode Audio tidak bisa dipakai.</div>
+    <div class="notice" id="offline" data-t-html="offline" hidden></div>
+    <div class="notice" id="noffmpeg" data-t="noffmpeg" hidden></div>
 
     <div class="bar-wrap">
       <div class="bar">
-        <div class="orb" id="orb" aria-hidden="true"></div>
-        <textarea id="links" rows="1" placeholder="Tempel link post di sini…" aria-label="Link post" spellcheck="false"></textarea>
-        <button class="icon-btn" id="paste" title="Tempel dari clipboard" aria-label="Tempel dari clipboard">
+        <div class="orb brand b-none" id="orb" aria-hidden="true"></div>
+        <textarea id="links" rows="1" data-t-ph="ph" data-t-aria="aria_links" spellcheck="false"></textarea>
+        <button class="icon-btn" id="paste" data-t-title="paste_title">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
         </button>
-        <button class="go" id="go"><span id="goLabel">Download</span>
+        <button class="go" id="go"><span id="goLabel"></span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m6 12 6 6 6-6"/></svg>
         </button>
       </div>
     </div>
 
     <div class="under">
-      <div class="seg" id="modes" role="group" aria-label="Jenis unduhan">
-        <button type="button" data-mode="auto" aria-pressed="true">Otomatis</button>
-        <button type="button" data-mode="video" aria-pressed="false">Video</button>
-        <button type="button" data-mode="photo" aria-pressed="false">Foto</button>
-        <button type="button" data-mode="audio" aria-pressed="false">Audio MP3</button>
+      <div class="seg" id="modes" role="group" data-t-aria="aria_modes">
+        <button type="button" data-mode="auto" data-t="mode_auto" aria-pressed="true"></button>
+        <button type="button" data-mode="video" data-t="mode_video" aria-pressed="false"></button>
+        <button type="button" data-mode="photo" data-t="mode_photo" aria-pressed="false"></button>
+        <button type="button" data-mode="audio" data-t="mode_audio" aria-pressed="false"></button>
       </div>
       <div class="chips" id="chips" aria-live="polite"></div>
     </div>
     <p class="hint" id="modehint"></p>
 
     <div class="suggest" id="suggest" hidden>
-      <span>Ada link <b id="suggestName"></b> di clipboard</span>
-      <button type="button" id="suggestGo">Unduh sekarang</button>
-      <button type="button" class="x" id="suggestNo" aria-label="Abaikan">✕</button>
+      <span id="suggestText"></span>
+      <button type="button" id="suggestGo" data-t="suggest_go"></button>
+      <button type="button" class="x" id="suggestNo" data-t-aria="dismiss">✕</button>
     </div>
   </section>
 
   <section class="block" id="activeSec" hidden>
-    <div class="sec-head"><h2>Sedang diunduh</h2><span class="meta" id="activeMeta"></span></div>
+    <div class="sec-head"><h2 data-t="sec_active"></h2><span class="meta" id="activeMeta"></span></div>
     <div id="active"></div>
   </section>
 
   <section class="block" id="failedSec" hidden>
-    <div class="sec-head"><h2>Belum berhasil</h2><div class="gap"></div>
-      <button class="text-btn quiet" id="clearErrors">Bersihkan</button></div>
+    <div class="sec-head"><h2 data-t="sec_failed"></h2><div class="gap"></div>
+      <button class="text-btn quiet" id="clearErrors" data-t="clear"></button></div>
     <div id="failed"></div>
   </section>
 
   <section class="block" id="gallerySec">
     <div class="sec-head">
-      <h2>Galeri</h2><span class="meta" id="stats"></span>
+      <h2 data-t="sec_gallery"></h2><span class="meta" id="stats"></span>
       <div class="gap"></div>
-      <div class="filters" id="filters" role="group" aria-label="Saring galeri"></div>
-      <button class="text-btn" id="openfolder">Buka folder</button>
+      <div class="filters" id="filters" role="group" data-t-aria="aria_filters"></div>
+      <button class="text-btn" id="openfolder" data-t="open_folder"></button>
     </div>
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty">
-      <div class="orbs" aria-hidden="true">
-        <span class="p-instagram">IG</span><span class="p-tiktok">TT</span><span class="p-facebook">FB</span><span class="p-x">X</span>
-      </div>
-      <h3>Galerimu masih kosong</h3>
-      <p>Video dan foto yang kamu unduh akan muncul di sini. Tempel link di atas, tekan <kbd>Ctrl</kbd> + <kbd>V</kbd> di mana saja, atau seret link langsung ke jendela ini.</p>
+      <div class="orbs" id="emptyOrbs" aria-hidden="true"></div>
+      <h3 data-t="empty_title"></h3>
+      <p data-t-html="empty_body"></p>
     </div>
   </section>
 </div>
 
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" role="dialog" aria-label="Pengaturan" inert>
-  <div class="sec-head"><h2>Pengaturan</h2><div class="gap"></div>
-    <button class="icon-btn" id="drawerClose" aria-label="Tutup pengaturan">✕</button></div>
+<aside class="drawer" id="drawer" role="dialog" data-t-aria="settings" inert>
+  <div class="sec-head"><h2 data-t="settings"></h2><div class="gap"></div>
+    <button class="icon-btn" id="drawerClose" data-t-aria="close_settings">✕</button></div>
 
   <div class="field">
-    <label for="folder">Folder simpan</label>
-    <input id="folder" type="text" spellcheck="false">
-    <div class="row"><button class="text-btn" id="pick">Pilih folder…</button><button class="text-btn" id="savefolder">Simpan</button></div>
-  </div>
-
-  <div class="field">
-    <label for="cookies">Login untuk post privat</label>
-    <select id="cookies">
-      <option value="none">Tanpa login (post publik saja)</option>
-      <option value="firefox">Pakai login dari Firefox</option>
-      <option value="chrome">Pakai login dari Chrome</option>
-      <option value="edge">Pakai login dari Edge</option>
-      <option value="brave">Pakai login dari Brave</option>
-      <option value="file">Pakai file cookies.txt di folder app</option>
-    </select>
-    <p id="cookieNote">Cookie login dibaca di komputer ini saja dan hanya dikirim ke situs sosmed-nya. Firefox paling lancar; Chrome dan Edge kadang menolak dibaca saat sedang terbuka.</p>
-  </div>
-
-  <div class="field">
-    <span class="label">Tema</span>
-    <div class="seg" id="themes" role="group" aria-label="Tema">
-      <button type="button" data-theme-pick="auto">Ikuti sistem</button>
-      <button type="button" data-theme-pick="light">Terang</button>
-      <button type="button" data-theme-pick="dark">Gelap</button>
+    <span class="label" data-t="lang_label"></span>
+    <div class="seg" id="langs" role="group" data-t-aria="lang_label">
+      <button type="button" data-lang-pick="id">Indonesia</button>
+      <button type="button" data-lang-pick="en">English</button>
     </div>
   </div>
 
   <div class="field">
-    <span class="label">Pintasan</span>
+    <label for="folder" data-t="folder_label"></label>
+    <input id="folder" type="text" spellcheck="false">
+    <div class="row"><button class="text-btn" id="pick" data-t="pick"></button><button class="text-btn" id="savefolder" data-t="save"></button></div>
+  </div>
+
+  <div class="field">
+    <label for="cookies" data-t="login_label"></label>
+    <select id="cookies">
+      <option value="none" data-t="ck_none"></option>
+      <option value="firefox" data-t="ck_firefox"></option>
+      <option value="chrome" data-t="ck_chrome"></option>
+      <option value="edge" data-t="ck_edge"></option>
+      <option value="brave" data-t="ck_brave"></option>
+      <option value="file" data-t="ck_file"></option>
+    </select>
+    <p id="cookieNote"></p>
+  </div>
+
+  <div class="field">
+    <span class="label" data-t="theme_label"></span>
+    <div class="seg" id="themes" role="group" data-t-aria="theme_label">
+      <button type="button" data-theme-pick="auto" data-t="theme_auto"></button>
+      <button type="button" data-theme-pick="light" data-t="theme_light"></button>
+      <button type="button" data-theme-pick="dark" data-t="theme_dark"></button>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="label" data-t="keys_label"></span>
     <ul class="keys">
-      <li><kbd>Ctrl</kbd> + <kbd>V</kbd> di mana saja: tempel link</li>
-      <li><kbd>Enter</kbd>: mulai unduh, <kbd>Shift</kbd> + <kbd>Enter</kbd>: baris baru</li>
-      <li><kbd>/</kbd>: lompat ke kotak link</li>
-      <li><kbd>←</kbd> <kbd>→</kbd>: geser pratinjau, <kbd>Esc</kbd>: tutup</li>
+      <li data-t-html="key1"></li><li data-t-html="key2"></li><li data-t-html="key3"></li><li data-t-html="key4"></li>
     </ul>
   </div>
 
   <div class="field">
-    <span class="label">Galeri</span>
-    <button class="text-btn" id="clearAll">Kosongkan galeri</button>
-    <p>Hanya mengosongkan daftar di app. File yang sudah diunduh tetap ada di folder.</p>
+    <span class="label" data-t="sec_gallery"></span>
+    <button class="text-btn" id="clearAll" data-t="clear_all"></button>
+    <p data-t="clear_note"></p>
   </div>
 
   <div class="foot" id="versions"></div>
 </aside>
 
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Pratinjau" hidden>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" data-t-aria="preview" hidden>
   <div class="lb-stage" id="lbStage">
     <span class="lb-count" id="lbCount"></span>
-    <button class="lb-btn lb-close" id="lbClose" aria-label="Tutup pratinjau">✕</button>
-    <button class="lb-btn lb-prev" id="lbPrev" aria-label="Sebelumnya">‹</button>
-    <button class="lb-btn lb-next" id="lbNext" aria-label="Berikutnya">›</button>
+    <button class="lb-btn lb-close" id="lbClose" data-t-aria="lb_close">✕</button>
+    <button class="lb-btn lb-prev" id="lbPrev" data-t-aria="lb_prev">‹</button>
+    <button class="lb-btn lb-next" id="lbNext" data-t-aria="lb_next">›</button>
     <div id="lbMedia" style="display:contents"></div>
   </div>
   <div class="lb-info" id="lbInfo">
     <div class="lb-text"><span class="tag" id="lbTag"></span><b id="lbTitle"></b><small id="lbSub"></small></div>
     <div class="lb-actions">
-      <button class="main" id="lbOpen">Buka di pemutar</button>
-      <button id="lbReveal">Tampilkan di folder</button>
-      <button id="lbCopy">Salin link post</button>
-      <button id="lbRemove">Hapus dari galeri</button>
+      <button class="main" id="lbOpen" data-t="lb_open"></button>
+      <button id="lbReveal" data-t="lb_reveal"></button>
+      <button id="lbCopy" data-t="lb_copy"></button>
+      <button id="lbRemove" data-t="lb_remove"></button>
     </div>
   </div>
 </div>
 
-<div class="drop" id="drop" aria-hidden="true"><div>Lepas untuk mengunduh<small>Link apa pun dari Instagram, TikTok, Facebook, atau X</small></div></div>
+<div class="drop" id="drop" aria-hidden="true"><div><span data-t="drop_title"></span><small data-t="drop_sub"></small></div></div>
 <div id="toast" role="status"></div>
 
 <script>
+/* Bentuk ikon platform dari pustaka Simple Icons (CC0). Logonya tetap merek dagang pemiliknya masing-masing. */
+const ICON_PATHS = {
+  instagram: 'M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077',
+  tiktok: 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z',
+  facebook: 'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z',
+  x: 'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z',
+};
 const PLATFORMS = [
-  ['instagram', 'Instagram', 'IG', ['instagram.com', 'instagr.am']],
-  ['tiktok', 'TikTok', 'TT', ['tiktok.com']],
-  ['facebook', 'Facebook', 'FB', ['facebook.com', 'fb.watch', 'fb.com']],
-  ['x', 'X', 'X', ['x.com', 'twitter.com', 't.co']],
+  ['instagram', 'Instagram', ['instagram.com', 'instagr.am']],
+  ['tiktok', 'TikTok', ['tiktok.com']],
+  ['facebook', 'Facebook', ['facebook.com', 'fb.watch', 'fb.com']],
+  ['x', 'X', ['x.com', 'twitter.com', 't.co']],
 ];
-const MONO = { instagram: 'IG', tiktok: 'TT', facebook: 'FB', x: 'X', other: '↓' };
+const NAMES = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', x: 'X' };
 const CONFETTI = {
   instagram: ['#f9a734', '#ee2a7b', '#6f3bf5', '#ffd76a'], tiktok: ['#25f4ee', '#fe2c55', '#ffffff', '#6b5cff'],
   facebook: ['#1877f2', '#4cc2ff', '#ffffff', '#a9e2ff'], x: ['#ffffff', '#c5ccd8', '#8e99ab', '#4a5568'],
   other: ['#b3a4ff', '#84e3ff', '#ff5fa2', '#ffffff'],
 };
-const HINTS = {
-  auto: 'Otomatis: ambil videonya kalau ada, kalau tidak ada ambil fotonya.',
-  video: 'Video: hanya mengambil video, kualitas terbaik (MP4).',
-  photo: 'Foto: mengambil semua gambar di post, termasuk post berisi banyak foto.',
-  audio: 'Audio MP3: hanya mengambil suaranya.',
+const K = (s) => `<kbd>${s}</kbd>`;
+
+/* ------------------------------------------------------------ kamus dua bahasa */
+const STR = {
+  id: {
+    h1: 'Tempel link-nya,', tag_default: 'sisanya beres.', tag_ready: '{name} siap diambil.',
+    ph: 'Tempel link post di sini…', aria_links: 'Link post', paste_title: 'Tempel dari clipboard',
+    go: 'Download', go_from: 'Unduh dari {name}', go_many: 'Unduh {n} link',
+    mode_auto: 'Otomatis', mode_video: 'Video', mode_photo: 'Foto', mode_audio: 'Audio MP3', aria_modes: 'Jenis unduhan',
+    hint_auto: 'Otomatis: ambil videonya kalau ada, kalau tidak ada ambil fotonya.',
+    hint_video: 'Video: cuma ambil videonya, kualitas terbaik (MP4).',
+    hint_photo: 'Foto: ambil semua gambar di post, termasuk post yang isinya banyak foto.',
+    hint_audio: 'Audio MP3: cuma ambil suaranya.',
+    other_site: 'Situs lain', other: 'Lainnya',
+    suggest: 'Ada link {name} di clipboard', suggest_go: 'Unduh sekarang', dismiss: 'Abaikan',
+    offline: 'App-nya sudah berhenti. Jalankan lagi <b>Jalankan.bat</b> buat membukanya.',
+    noffmpeg: 'ffmpeg tidak ketemu, jadi sebagian video mungkin tidak turun dengan kualitas terbaik dan mode Audio belum bisa dipakai.',
+    sec_active: 'Sedang diunduh', active_n: '{n} berjalan', sec_failed: 'Belum berhasil', clear: 'Bersihkan',
+    sec_gallery: 'Galeri', all: 'Semua', aria_filters: 'Saring galeri', files: (v) => `${v.n} file`, open_folder: 'Buka folder',
+    empty_title: 'Galerimu masih kosong',
+    empty_body: `Video dan foto yang kamu unduh bakal nongol di sini. Tempel link di atas, tekan ${K('Ctrl')} + ${K('V')} di mana saja, atau seret link langsung ke jendela ini.`,
+    settings: 'Pengaturan', close_settings: 'Tutup pengaturan', lang_label: 'Bahasa', lang_title: 'Ganti bahasa',
+    folder_label: 'Folder simpan', pick: 'Pilih folder…', save: 'Simpan', pick_title: 'Pilih folder simpan',
+    login_label: 'Login untuk post privat', ck_none: 'Tanpa login (post publik saja)', ck_firefox: 'Pakai login dari Firefox',
+    ck_chrome: 'Pakai login dari Chrome', ck_edge: 'Pakai login dari Edge', ck_brave: 'Pakai login dari Brave', ck_file: 'Pakai file cookies.txt di folder app',
+    cookie_note: 'Cookie login cuma dibaca di komputer ini dan hanya dikirim ke situs sosmed-nya. Firefox paling lancar; Chrome dan Edge kadang ogah dibaca kalau lagi terbuka.',
+    cookie_missing: 'File cookies.txt belum ada di folder app. Taruh dulu filenya (format Netscape), baru pilihan ini jalan.',
+    theme_label: 'Tema', theme_auto: 'Ikuti sistem', theme_light: 'Terang', theme_dark: 'Gelap', theme_title: 'Ganti tema terang/gelap',
+    keys_label: 'Pintasan',
+    key1: `${K('Ctrl')} + ${K('V')} di mana saja: tempel link`, key2: `${K('Enter')}: mulai unduh, ${K('Shift')} + ${K('Enter')}: baris baru`,
+    key3: `${K('/')}: lompat ke kotak link`, key4: `${K('←')} ${K('→')}: geser pratinjau, ${K('Esc')}: tutup`,
+    clear_all: 'Kosongkan galeri', clear_note: 'Cuma mengosongkan daftar di app. File yang sudah diunduh tetap aman di folder.',
+    foot: 'Versi {v} · yt-dlp {y} · gallery-dl {g}. Jalankan Update.bat kalau unduhan mulai sering gagal.',
+    quit: 'Keluar', preview: 'Pratinjau', lb_close: 'Tutup pratinjau', lb_prev: 'Sebelumnya', lb_next: 'Berikutnya',
+    lb_open: 'Buka di pemutar', lb_reveal: 'Tampilkan di folder', lb_copy: 'Salin link post', lb_remove: 'Hapus dari galeri',
+    drop_title: 'Lepas untuk mengunduh', drop_sub: 'Link apa pun dari Instagram, TikTok, Facebook, atau X',
+    need_link: 'Tempel dulu link post yang mau diunduh.', clipboard_empty: 'Clipboard-nya kosong.', press_ctrl_v: 'Tekan Ctrl+V untuk menempel.',
+    not_link: 'Yang dilepas bukan link.', done_one: 'Selesai: {files} dari {name}', done_many: '{n} unduhan selesai',
+    folder_changed: 'Folder simpan diganti.', login_saved: 'Pengaturan login disimpan.', gallery_cleared: 'Galeri dikosongkan. File-nya tetap ada di folder.',
+    copied: 'Link post disalin.', copy_fail: 'Tidak bisa menyalin: {url}', removed: 'Dihapus dari galeri. File-nya tetap ada di folder.',
+    ph_queued: 'Menunggu giliran…', ph_fetching: 'Mengambil info post…', ph_processing: 'Memproses file…', ph_photos: 'Mencari foto…',
+    ph_photos_n: '{n} file terunduh…', ph_cancelling: 'Membatalkan…', grabbing: 'Mengambil dari {name}…',
+    cancel: 'Batal', retry: 'Coba lagi', remove_item: 'Hapus dari daftar', tech: 'Detail teknis', progress: 'Progres unduhan',
+    err_login: 'Post ini butuh login atau sifatnya privat. Buka Pengaturan, pilih browser tempat kamu sudah login, lalu coba lagi.',
+    err_unsupported: 'Link ini tidak dikenali. Pastikan yang ditempel itu link post, bukan link profil atau beranda.',
+    err_failed: 'Gagal mengunduh. Cek lagi link-nya, atau jalankan Update.bat kalau situsnya baru berubah.',
+    err_folder: 'Folder simpan tidak bisa dibuat. Coba ganti foldernya di Pengaturan.',
+    err_ffmpeg: 'Mode Audio butuh ffmpeg, dan ffmpeg belum ada di komputer ini.',
+    e_no_links: 'Tempel dulu link post yang mau diunduh.', e_folder_relative: 'Tulis alamat folder lengkap, misalnya D:\\Video.',
+    e_folder_bad: 'Folder itu tidak bisa dipakai: {detail}', e_picker: 'Jendela pilih folder tidak mau terbuka. Ketik saja alamat foldernya.',
+    e_file_gone: 'File-nya sudah tidak ada di folder.', e_job_gone: 'Unduhan itu sudah tidak ada di daftar.',
+    e_open_failed: 'Folder tidak bisa dibuka: {detail}', e_generic: 'Ada yang tidak beres. Coba lagi.',
+    kind_video: 'video', kind_image: 'foto', kind_audio: 'audio', kind_file: 'file', tile_aria: 'Pratinjau {kind}: {who}',
+    title_busy: '({n}) Mengunduh… · Comot', title_done: '✓ Selesai · Comot',
+  },
+  en: {
+    h1: 'Paste the link,', tag_default: 'we handle the rest.', tag_ready: '{name} is ready to grab.',
+    ph: 'Paste a post link here…', aria_links: 'Post link', paste_title: 'Paste from clipboard',
+    go: 'Download', go_from: 'Download from {name}', go_many: 'Download {n} links',
+    mode_auto: 'Auto', mode_video: 'Video', mode_photo: 'Photos', mode_audio: 'MP3 audio', aria_modes: 'Download type',
+    hint_auto: 'Auto: grabs the video if there is one, otherwise the photos.',
+    hint_video: 'Video: only the video, in the best quality (MP4).',
+    hint_photo: 'Photos: every image in the post, including multi-photo posts.',
+    hint_audio: 'MP3 audio: just the sound.',
+    other_site: 'Other site', other: 'Other',
+    suggest: "There's a {name} link in your clipboard", suggest_go: 'Download now', dismiss: 'Dismiss',
+    offline: 'The app has stopped. Run <b>Jalankan.bat</b> again to reopen it.',
+    noffmpeg: "ffmpeg wasn't found, so some videos may not come down in the best quality and Audio mode won't work yet.",
+    sec_active: 'Downloading', active_n: '{n} running', sec_failed: "Didn't work", clear: 'Clear',
+    sec_gallery: 'Gallery', all: 'All', aria_filters: 'Filter gallery', files: (v) => (v.n === 1 ? '1 file' : `${v.n} files`), open_folder: 'Open folder',
+    empty_title: 'Your gallery is empty',
+    empty_body: `Videos and photos you download will show up here. Paste a link above, press ${K('Ctrl')} + ${K('V')} anywhere, or drag a link straight into this window.`,
+    settings: 'Settings', close_settings: 'Close settings', lang_label: 'Language', lang_title: 'Switch language',
+    folder_label: 'Save folder', pick: 'Choose folder…', save: 'Save', pick_title: 'Choose a save folder',
+    login_label: 'Login for private posts', ck_none: 'No login (public posts only)', ck_firefox: 'Use the login from Firefox',
+    ck_chrome: 'Use the login from Chrome', ck_edge: 'Use the login from Edge', ck_brave: 'Use the login from Brave', ck_file: 'Use cookies.txt in the app folder',
+    cookie_note: "Login cookies are only read on this computer and only sent to the social site itself. Firefox works best; Chrome and Edge sometimes refuse while they're open.",
+    cookie_missing: "There's no cookies.txt in the app folder yet. Drop the file in (Netscape format) and this option will work.",
+    theme_label: 'Theme', theme_auto: 'System', theme_light: 'Light', theme_dark: 'Dark', theme_title: 'Switch light/dark theme',
+    keys_label: 'Shortcuts',
+    key1: `${K('Ctrl')} + ${K('V')} anywhere: paste a link`, key2: `${K('Enter')}: start download, ${K('Shift')} + ${K('Enter')}: new line`,
+    key3: `${K('/')}: jump to the link box`, key4: `${K('←')} ${K('→')}: move through previews, ${K('Esc')}: close`,
+    clear_all: 'Clear gallery', clear_note: 'This only clears the list in the app. Your downloaded files stay safe in the folder.',
+    foot: 'Version {v} · yt-dlp {y} · gallery-dl {g}. Run Update.bat if downloads start failing a lot.',
+    quit: 'Quit', preview: 'Preview', lb_close: 'Close preview', lb_prev: 'Previous', lb_next: 'Next',
+    lb_open: 'Open in player', lb_reveal: 'Show in folder', lb_copy: 'Copy post link', lb_remove: 'Remove from gallery',
+    drop_title: 'Drop to download', drop_sub: 'Any link from Instagram, TikTok, Facebook, or X',
+    need_link: 'Paste a post link first.', clipboard_empty: 'The clipboard is empty.', press_ctrl_v: 'Press Ctrl+V to paste.',
+    not_link: "That wasn't a link.", done_one: 'Done: {files} from {name}', done_many: '{n} downloads finished',
+    folder_changed: 'Save folder changed.', login_saved: 'Login setting saved.', gallery_cleared: 'Gallery cleared. Your files are still in the folder.',
+    copied: 'Post link copied.', copy_fail: "Couldn't copy: {url}", removed: 'Removed from the gallery. The file is still in the folder.',
+    ph_queued: 'Waiting in line…', ph_fetching: 'Fetching post info…', ph_processing: 'Processing the file…', ph_photos: 'Looking for photos…',
+    ph_photos_n: '{n} files downloaded…', ph_cancelling: 'Cancelling…', grabbing: 'Grabbing from {name}…',
+    cancel: 'Cancel', retry: 'Try again', remove_item: 'Remove from list', tech: 'Technical details', progress: 'Download progress',
+    err_login: "This post needs a login or it's private. Open Settings, pick the browser you're logged in with, then try again.",
+    err_unsupported: "This link isn't recognized. Make sure it's a post link, not a profile or home page.",
+    err_failed: 'Download failed. Double-check the link, or run Update.bat if the site just changed.',
+    err_folder: "The save folder couldn't be created. Try another folder in Settings.",
+    err_ffmpeg: "Audio mode needs ffmpeg, and it isn't on this computer yet.",
+    e_no_links: 'Paste a post link first.', e_folder_relative: 'Type the full folder path, like D:\\Videos.',
+    e_folder_bad: "That folder can't be used: {detail}", e_picker: "The folder picker wouldn't open. Just type the folder path instead.",
+    e_file_gone: "The file isn't in the folder anymore.", e_job_gone: "That download isn't on the list anymore.",
+    e_open_failed: "Couldn't open the folder: {detail}", e_generic: 'Something went wrong. Try again.',
+    kind_video: 'video', kind_image: 'photo', kind_audio: 'audio', kind_file: 'file', tile_aria: 'Preview {kind}: {who}',
+    title_busy: '({n}) Downloading… · Comot', title_done: '✓ Done · Comot',
+  },
 };
+let lang = localStorage.getItem('sd-lang') === 'en' ? 'en' : 'id';
+function t(key, vars) {
+  const entry = STR[lang][key] ?? STR.id[key];
+  if (entry === undefined) return key;
+  if (typeof entry === 'function') return entry(vars || {});
+  return entry.replace(/\{(\w+)\}/g, (_, name) => (vars && vars[name] !== undefined ? vars[name] : ''));
+}
+
 const ICON = {
   arrow: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>',
   play: '<span><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>',
@@ -467,10 +602,24 @@ const ICON = {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const platformName = (key) => NAMES[key] || t('other');
+
+/* Ikon platform: glyph asli di atas warna khasnya. */
+function glyph(platform, size) {
+  const d = ICON_PATHS[platform];
+  if (!d) return ICON.arrow.replace(/width="20" height="20"/, `width="${size}" height="${size}"`);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+function brand(platform, cls, size) {
+  const key = ICON_PATHS[platform] ? platform : 'other';
+  return `<span class="brand ${cls} b-${key}" aria-hidden="true">${glyph(platform, size)}</span>`;
+}
+const mini = (platform) => brand(platform, 'mini', 12);
 
 let mode = 'auto';
 let filter = 'all';
 let jobs = [];
+let lastState = null;
 let firstRender = true;
 let folderDirty = false;
 let toastTimer;
@@ -495,9 +644,13 @@ async function api(path, body) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan.');
+  if (!res.ok) {
+    const key = 'e_' + (data.error || 'generic');
+    throw new Error(STR.id[key] ? t(key, { detail: data.detail || '' }) : t('e_generic'));
+  }
   return data;
 }
+const warn = (e) => toast(e.message);
 function human(bytes) {
   if (!bytes) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];
@@ -508,7 +661,7 @@ function human(bytes) {
 function platformOf(link) {
   try {
     const host = new URL(/^https?:\/\//i.test(link) ? link : 'https://' + link).hostname.toLowerCase();
-    for (const [key, name, , domains] of PLATFORMS) {
+    for (const [key, name, domains] of PLATFORMS) {
       if (domains.some((d) => host === d || host.endsWith('.' + d))) return [key, name];
     }
   } catch (e) { /* bukan link */ }
@@ -527,6 +680,35 @@ function sync(box, map, items, keyOf, create, update) {
   });
   for (const [key, el] of map) if (!seen.has(key)) { el.remove(); map.delete(key); }
 }
+
+/* ------------------------------------------------------------ bahasa */
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-t-html]').forEach((el) => { el.innerHTML = t(el.dataset.tHtml); });
+  document.querySelectorAll('[data-t-ph]').forEach((el) => { el.placeholder = t(el.dataset.tPh); });
+  document.querySelectorAll('[data-t-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.tAria)));
+  document.querySelectorAll('[data-t-title]').forEach((el) => {
+    el.title = t(el.dataset.tTitle);
+    el.setAttribute('aria-label', el.title);
+  });
+  document.querySelectorAll('#langBtn span').forEach((s) => s.classList.toggle('on', s.dataset.lang === lang));
+  document.querySelectorAll('#langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.langPick === lang)));
+}
+function setLang(next) {
+  lang = next === 'en' ? 'en' : 'id';
+  localStorage.setItem('sd-lang', lang);
+  applyStatic();
+  setMode(mode);
+  updateInput();
+  // Kartu yang sudah tampil dibuat ulang supaya teksnya ikut berganti.
+  for (const map of [acts, fails, tiles]) { for (const el of map.values()) el.remove(); map.clear(); }
+  renderAll();
+  if (!$('lightbox').hidden) showLightbox();
+  $('suggest').hidden = true;
+}
+$('langBtn').addEventListener('click', () => setLang(lang === 'id' ? 'en' : 'id'));
+$('langs').addEventListener('click', (e) => { if (e.target.dataset.langPick) setLang(e.target.dataset.langPick); });
 
 /* ------------------------------------------------------------ tema */
 function applyTheme() {
@@ -550,13 +732,12 @@ $('themes').addEventListener('click', (e) => {
 /* ------------------------------------------------------------ kotak link */
 function setAmbient(platform) {
   const root = document.documentElement;
-  if (root.dataset.platform === platform) return;
-  root.dataset.platform = platform;
   const orb = $('orb');
-  orb.innerHTML = MONO[platform] && platform !== 'other' ? MONO[platform] : ICON.arrow;
-  orb.classList.remove('pulse');
-  void orb.offsetWidth;
-  orb.classList.add('pulse');
+  const changed = root.dataset.platform !== platform;
+  root.dataset.platform = platform;
+  orb.className = `orb brand b-${ICON_PATHS[platform] ? platform : 'none'}`;
+  orb.innerHTML = glyph(platform, 22);
+  if (changed) { void orb.offsetWidth; orb.classList.add('pulse'); }
 }
 function updateInput() {
   const box = $('links');
@@ -566,18 +747,18 @@ function updateInput() {
   const found = links.map(platformOf);
   const keys = [...new Set(found.map((p) => (p ? p[0] : 'other')))];
   $('chips').innerHTML = links.length > 1 ? found.map((p) =>
-    `<span class="chip p-${p ? p[0] : 'other'}">${p ? p[1] : 'Situs lain'}</span>`).join('') : '';
-  setAmbient(links.length === 0 ? 'none' : keys.length === 1 ? keys[0] : 'none');
-  let label = 'Download';
-  if (links.length > 1) label = `Unduh ${links.length} link`;
-  else if (links.length === 1 && found[0]) label = `Unduh dari ${found[0][1]}`;
+    `<span class="chip">${mini(p ? p[0] : 'other')}${p ? p[1] : esc(t('other_site'))}</span>`).join('') : '';
+  setAmbient(links.length === 0 ? 'none' : keys.length === 1 && keys[0] !== 'other' ? keys[0] : 'none');
+  let label = t('go');
+  if (links.length > 1) label = t('go_many', { n: links.length });
+  else if (links.length === 1 && found[0]) label = t('go_from', { name: found[0][1] });
   $('goLabel').textContent = label;
-  $('tagline').textContent = links.length === 1 && found[0] ? `${found[0][1]} siap diambil.` : 'sisanya beres.';
+  $('tagline').textContent = links.length === 1 && found[0] ? t('tag_ready', { name: found[0][1] }) : t('tag_default');
 }
 function setMode(next) {
   mode = next;
   document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-  $('modehint').textContent = HINTS[mode];
+  $('modehint').textContent = t('hint_' + mode);
 }
 function fillLinks(text, append) {
   const box = $('links');
@@ -592,7 +773,7 @@ function fillLinks(text, append) {
 }
 async function startDownload(text) {
   const value = (text ?? $('links').value).trim();
-  if (!value) { toast('Tempel dulu link post yang mau diunduh.'); $('links').focus(); return; }
+  if (!value) { toast(t('need_link')); $('links').focus(); return; }
   $('go').disabled = true;
   try {
     await api('/api/download', { text: value, mode });
@@ -601,7 +782,7 @@ async function startDownload(text) {
     $('suggest').hidden = true;
     refresh();
   } catch (e) {
-    toast(e.message);
+    warn(e);
   } finally {
     $('go').disabled = false;
   }
@@ -616,11 +797,11 @@ $('modes').addEventListener('click', (e) => { if (e.target.dataset.mode) setMode
 $('paste').addEventListener('click', async () => {
   try {
     const text = await navigator.clipboard.readText();
-    if (!text.trim()) { toast('Clipboard kosong.'); return; }
+    if (!text.trim()) { toast(t('clipboard_empty')); return; }
     fillLinks(text, true);
   } catch (e) {
     $('links').focus();
-    toast('Tekan Ctrl+V untuk menempel.');
+    toast(t('press_ctrl_v'));
   }
 });
 // Ctrl+V di mana saja (di luar kolom isian) langsung masuk ke kotak link.
@@ -646,7 +827,7 @@ async function checkClipboard() {
     const stale = !hit || text === dismissedLink || usedLinks.has(text) || $('links').value.includes(text) || jobs.some((j) => j.url === text);
     $('suggest').hidden = stale;
     if (stale) return;
-    $('suggestName').textContent = hit[1];
+    $('suggestText').innerHTML = mini(hit[0]) + ' ' + t('suggest', { name: `<b>${esc(hit[1])}</b>` });
     $('suggest').dataset.link = text;
   } catch (e) { /* izin clipboard belum ada: abaikan */ }
 }
@@ -668,7 +849,7 @@ window.addEventListener('drop', (e) => {
   $('drop').classList.remove('on');
   const text = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '';
   const links = text.split(/\r?\n/).filter((l) => l && !l.startsWith('#')).join('\n');
-  if (linksIn(links).length) startDownload(links); else toast('Yang dilepas bukan link.');
+  if (linksIn(links).length) startDownload(links); else toast(t('not_link'));
 });
 
 /* ------------------------------------------------------------ confetti */
@@ -708,25 +889,31 @@ function celebrate(x, y, colors) {
 }
 
 /* ------------------------------------------------------------ render */
+function phaseText(job) {
+  if (job.phase === 'downloading') return job.detail || '';
+  if (job.phase === 'photos') return job.count ? t('ph_photos_n', { n: job.count }) : t('ph_photos');
+  const key = 'ph_' + job.phase;
+  return STR.id[key] ? t(key) : (job.detail || '');
+}
 function renderActive(list) {
   $('activeSec').hidden = !list.length;
-  $('activeMeta').textContent = list.length > 1 ? `${list.length} berjalan` : '';
+  $('activeMeta').textContent = list.length > 1 ? t('active_n', { n: list.length }) : '';
   sync($('active'), acts, list, (j) => j.id, (job) => {
     const el = document.createElement('article');
     el.className = `act p-${job.platform}`;
-    el.innerHTML = `<div class="orb" aria-hidden="true">${esc(MONO[job.platform] || '↓')}</div>
+    el.innerHTML = `${brand(job.platform, 'orb', 20)}
       <div class="act-main"><div class="act-title"></div><div class="act-url"></div>
-        <div class="meter" role="progressbar" aria-label="Progres unduhan" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <div class="meter" role="progressbar" aria-label="${esc(t('progress'))}" aria-valuemin="0" aria-valuemax="100"><i></i></div>
         <div class="act-detail"></div></div>
       <div class="pct" aria-hidden="true"></div>
-      <button class="text-btn" data-cancel>Batal</button>`;
+      <button class="text-btn" data-cancel>${esc(t('cancel'))}</button>`;
     el.querySelector('.act-url').textContent = job.url;
-    el.querySelector('[data-cancel]').addEventListener('click', () => api('/api/cancel', { job: job.id }).then(refresh).catch((e) => toast(e.message)));
+    el.querySelector('[data-cancel]').addEventListener('click', () => api('/api/cancel', { job: job.id }).then(refresh).catch(warn));
     return el;
   }, (el, job) => {
     const known = typeof job.progress === 'number';
-    el.querySelector('.act-title').textContent = job.title || (job.status === 'queued' ? 'Menunggu giliran…' : `Mengambil dari ${job.platform_name}…`);
-    el.querySelector('.act-detail').textContent = job.detail || '';
+    el.querySelector('.act-title').textContent = job.title || (job.status === 'queued' ? t('ph_queued') : t('grabbing', { name: platformName(job.platform) }));
+    el.querySelector('.act-detail').textContent = phaseText(job);
     const meter = el.querySelector('.meter');
     meter.classList.toggle('unknown', !known);
     if (known) { meter.setAttribute('aria-valuenow', Math.round(job.progress)); meter.firstElementChild.style.width = job.progress + '%'; }
@@ -740,13 +927,14 @@ function renderFailed(list) {
   sync($('failed'), fails, list, (j) => j.id, (job) => {
     const el = document.createElement('article');
     el.className = `fail p-${job.platform}`;
-    el.innerHTML = `<div class="fail-top">
-        <div class="fail-msg"><b>${esc(job.platform_name)}</b> · ${esc(job.error)}<div class="fail-url">${esc(job.url)}</div></div>
-        <button class="text-btn" data-retry>Coba lagi</button>
-        <button class="text-btn quiet" data-remove aria-label="Hapus dari daftar">✕</button>
-      </div>${job.error_detail ? `<details><summary>Detail teknis</summary>${esc(job.error_detail)}</details>` : ''}`;
-    el.querySelector('[data-retry]').addEventListener('click', () => api('/api/retry', { job: job.id }).then(refresh).catch((e) => toast(e.message)));
-    el.querySelector('[data-remove]').addEventListener('click', () => api('/api/remove', { job: job.id }).then(refresh).catch((e) => toast(e.message)));
+    const message = STR.id['err_' + job.error] ? t('err_' + job.error) : t('err_failed');
+    el.innerHTML = `<div class="fail-top">${brand(job.platform, '', 15)}
+        <div class="fail-msg"><b>${esc(platformName(job.platform))}</b> · ${esc(message)}<div class="fail-url">${esc(job.url)}</div></div>
+        <button class="text-btn" data-retry>${esc(t('retry'))}</button>
+        <button class="text-btn quiet" data-remove aria-label="${esc(t('remove_item'))}">✕</button>
+      </div>${job.error_detail ? `<details><summary>${esc(t('tech'))}</summary>${esc(job.error_detail)}</details>` : ''}`;
+    el.querySelector('[data-retry]').addEventListener('click', () => api('/api/retry', { job: job.id }).then(refresh).catch(warn));
+    el.querySelector('[data-remove]').addEventListener('click', () => api('/api/remove', { job: job.id }).then(refresh).catch(warn));
     return el;
   });
 }
@@ -771,9 +959,9 @@ function makeTile(item) {
   else media = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
   const ext = (file.name.split('.').pop() || '').toUpperCase();
   const who = job.uploader || job.title || file.name;
-  el.setAttribute('aria-label', `Pratinjau ${file.kind === 'video' ? 'video' : file.kind === 'image' ? 'foto' : 'audio'}: ${who}`);
+  el.setAttribute('aria-label', t('tile_aria', { kind: t('kind_' + file.kind), who: `${platformName(job.platform)}, ${who}` }));
   el.innerHTML = `${media}
-    <span class="t-top"><span class="dot"></span>${esc(job.platform_name)}${job.files.length > 1 ? `<span class="multi">${index + 1}/${job.files.length}</span>` : ''}</span>
+    <span class="t-top">${brand(job.platform, '', 13)}${job.files.length > 1 ? `<span class="multi">${index + 1}/${job.files.length}</span>` : ''}</span>
     <span class="t-cap"><b>${esc(who)}</b><small>${esc(file.size)} · ${esc(ext)}</small></span>`;
   if (!firstRender && !knownDone.has(job.id)) el.classList.add('fresh');
   return el;
@@ -785,12 +973,13 @@ function renderGallery() {
   const keys = Object.keys(counts);
   if (filter !== 'all' && !counts[filter]) filter = 'all';
   const total = done.reduce((n, j) => n + j.files.length, 0);
-  const names = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', x: 'X', other: 'Lainnya' };
-  $('filters').innerHTML = keys.length > 1 ? [['all', 'Semua', total], ...keys.map((k) => [k, names[k] || k, counts[k]])]
-    .map(([k, label, n]) => `<button type="button" data-filter="${k}" aria-pressed="${k === filter}">${esc(label)} <span class="n">${n}</span></button>`).join('') : '';
+  $('filters').innerHTML = keys.length > 1
+    ? `<button type="button" class="plain" data-filter="all" aria-pressed="${filter === 'all'}">${esc(t('all'))} <span class="n">${total}</span></button>` +
+      keys.map((k) => `<button type="button" data-filter="${esc(k)}" aria-pressed="${k === filter}">${mini(k)}${esc(platformName(k))} <span class="n">${counts[k]}</span></button>`).join('')
+    : '';
   const items = visibleItems();
   const bytes = items.reduce((n, it) => n + (it.file.bytes || 0), 0);
-  $('stats').textContent = items.length ? `${items.length} file · ${human(bytes)}` : '';
+  $('stats').textContent = items.length ? `${t('files', { n: items.length })} · ${human(bytes)}` : '';
   sync($('grid'), tiles, items, (it) => it.key, makeTile);
   $('empty').hidden = done.length > 0;
 
@@ -804,14 +993,25 @@ function renderGallery() {
       celebrate(onScreen ? rect.left + rect.width / 2 : innerWidth / 2, onScreen ? rect.top + rect.height / 3 : innerHeight * .3,
         CONFETTI[job.platform] || CONFETTI.other);
     });
-    toast(fresh.length === 1 ? `Selesai: ${fresh[0].files.length} file dari ${fresh[0].platform_name}` : `${fresh.length} unduhan selesai`);
+    toast(fresh.length === 1
+      ? t('done_one', { files: t('files', { n: fresh[0].files.length }), name: platformName(fresh[0].platform) })
+      : t('done_many', { n: fresh.length }));
     if (!document.hasFocus()) finishedWhileAway = true;
   }
   done.forEach((j) => knownDone.add(j.id));
 }
 function updateTitle() {
   const active = jobs.filter((j) => j.status === 'queued' || j.status === 'running').length;
-  document.title = active ? `(${active}) Mengunduh… · Sosmed Downloader` : finishedWhileAway ? '✓ Selesai · Sosmed Downloader' : 'Sosmed Downloader';
+  document.title = active ? t('title_busy', { n: active }) : finishedWhileAway ? t('title_done') : 'Comot';
+}
+function renderAll() {
+  renderActive(jobs.filter((j) => j.status === 'queued' || j.status === 'running'));
+  renderFailed(jobs.filter((j) => j.status === 'error'));
+  renderGallery();
+  updateTitle();
+  if (!lastState) return;
+  $('cookieNote').textContent = lastState.config.cookies === 'file' && !lastState.cookie_file ? t('cookie_missing') : t('cookie_note');
+  $('versions').textContent = t('foot', { v: lastState.version || '', y: lastState.versions['yt-dlp'], g: lastState.versions['gallery-dl'] });
 }
 
 async function refresh() {
@@ -819,20 +1019,14 @@ async function refresh() {
   let delay = 2500;
   try {
     const state = await api('/api/state');
+    lastState = state;
     jobs = state.jobs;
     $('offline').hidden = true;
     $('noffmpeg').hidden = state.ffmpeg;
-    renderActive(jobs.filter((j) => j.status === 'queued' || j.status === 'running'));
-    renderFailed(jobs.filter((j) => j.status === 'error'));
-    renderGallery();
-    updateTitle();
+    renderAll();
     firstRender = false;
     if (!folderDirty && document.activeElement !== $('folder')) $('folder').value = state.config.download_dir;
     if (document.activeElement !== $('cookies')) $('cookies').value = state.config.cookies;
-    $('cookieNote').textContent = state.config.cookies === 'file' && !state.cookie_file
-      ? 'File cookies.txt belum ada di folder app. Taruh dulu filenya (format Netscape), baru pilihan ini berfungsi.'
-      : 'Cookie login dibaca di komputer ini saja dan hanya dikirim ke situs sosmed-nya. Firefox paling lancar; Chrome dan Edge kadang menolak dibaca saat sedang terbuka.';
-    $('versions').textContent = `yt-dlp ${state.versions['yt-dlp']} · gallery-dl ${state.versions['gallery-dl']}. Jalankan Update.bat kalau unduhan mulai sering gagal.`;
     if (jobs.some((j) => j.status === 'queued' || j.status === 'running')) delay = 600;
   } catch (e) {
     $('offline').hidden = false;
@@ -847,41 +1041,45 @@ $('filters').addEventListener('click', (e) => {
   filter = btn.dataset.filter;
   renderGallery();
 });
-$('openfolder').addEventListener('click', () => api('/api/open-folder', {}).catch((e) => toast(e.message)));
-$('clearErrors').addEventListener('click', () => api('/api/clear', { what: 'errors' }).then(refresh).catch((e) => toast(e.message)));
-$('clearAll').addEventListener('click', () => api('/api/clear', {}).then(() => { toast('Galeri dikosongkan. File tetap ada di folder.'); refresh(); }).catch((e) => toast(e.message)));
+$('openfolder').addEventListener('click', () => api('/api/open-folder', {}).catch(warn));
+$('clearErrors').addEventListener('click', () => api('/api/clear', { what: 'errors' }).then(refresh).catch(warn));
+$('clearAll').addEventListener('click', () => api('/api/clear', {}).then(() => { toast(t('gallery_cleared')); refresh(); }).catch(warn));
 
 /* ------------------------------------------------------------ pratinjau */
-const lb = { items: [], at: 0, opener: null };
+const lb = { items: [], at: 0, opener: null, key: '' };
 function showLightbox() {
   const item = lb.items[lb.at];
   if (!item) { closeLightbox(); return; }
   const { job, file, index } = item;
   const src = `/files/${job.id}/${index}`;
-  const box = $('lightbox');
-  box.className = `lightbox p-${job.platform}`;
-  const media = $('lbMedia');
-  media.innerHTML = '';
-  if (file.kind === 'image') {
-    const img = new Image();
-    img.src = src;
-    img.alt = job.title || file.name;
-    media.append(img);
-  } else if (file.kind === 'video') {
-    const video = document.createElement('video');
-    Object.assign(video, { src, controls: true, autoplay: true, playsInline: true });
-    media.append(video);
-  } else {
-    const card = document.createElement('div');
-    card.className = 'audio-card';
-    card.innerHTML = `<b>${esc(job.title || file.name)}</b>`;
-    const audio = document.createElement('audio');
-    Object.assign(audio, { src, controls: true, autoplay: file.kind === 'audio' });
-    if (file.kind === 'audio') card.append(audio);
-    media.append(card);
+  $('lightbox').className = `lightbox p-${job.platform}`;
+  if (lb.key !== item.key) {
+    lb.key = item.key;
+    const media = $('lbMedia');
+    media.innerHTML = '';
+    if (file.kind === 'image') {
+      const img = new Image();
+      img.src = src;
+      img.alt = job.title || file.name;
+      media.append(img);
+    } else if (file.kind === 'video') {
+      const video = document.createElement('video');
+      Object.assign(video, { src, controls: true, autoplay: true, playsInline: true });
+      media.append(video);
+    } else {
+      const card = document.createElement('div');
+      card.className = 'audio-card';
+      card.innerHTML = `<b>${esc(job.title || file.name)}</b>`;
+      if (file.kind === 'audio') {
+        const audio = document.createElement('audio');
+        Object.assign(audio, { src, controls: true, autoplay: true });
+        card.append(audio);
+      }
+      media.append(card);
+    }
   }
   $('lbCount').textContent = `${lb.at + 1} / ${lb.items.length}`;
-  $('lbTag').textContent = job.platform_name + (job.uploader ? ' · ' + job.uploader : '');
+  $('lbTag').innerHTML = mini(job.platform) + esc(platformName(job.platform) + (job.uploader ? ' · ' + job.uploader : ''));
   $('lbTitle').textContent = job.title || file.name;
   $('lbSub').textContent = `${file.name} · ${file.size}`;
   $('lbPrev').hidden = $('lbNext').hidden = lb.items.length < 2;
@@ -890,6 +1088,7 @@ function openLightbox(key, opener) {
   lb.items = visibleItems();
   lb.at = Math.max(0, lb.items.findIndex((it) => it.key === key));
   lb.opener = opener || null;
+  lb.key = '';
   $('lightbox').hidden = false;
   $('app').inert = true;
   showLightbox();
@@ -898,9 +1097,11 @@ function openLightbox(key, opener) {
 function closeLightbox() {
   if ($('lightbox').hidden) return;
   $('lbMedia').innerHTML = '';
+  lb.key = '';
   $('lightbox').hidden = true;
   $('app').inert = false;
-  if (lb.opener?.isConnected) lb.opener.focus();
+  const back = lb.opener?.isConnected ? lb.opener : tiles.get(lb.items[lb.at]?.key);
+  if (back) back.focus();
 }
 function stepLightbox(delta) {
   if (lb.items.length < 2) return;
@@ -919,21 +1120,21 @@ const current = () => lb.items[lb.at];
 $('lbOpen').addEventListener('click', () => {
   const it = current();
   $('lbMedia').querySelector('video, audio')?.pause();
-  api('/api/open', { job: it.job.id, file: it.index }).catch((e) => toast(e.message));
+  api('/api/open', { job: it.job.id, file: it.index }).catch(warn);
 });
-$('lbReveal').addEventListener('click', () => { const it = current(); api('/api/reveal', { job: it.job.id, file: it.index }).catch((e) => toast(e.message)); });
+$('lbReveal').addEventListener('click', () => { const it = current(); api('/api/reveal', { job: it.job.id, file: it.index }).catch(warn); });
 $('lbCopy').addEventListener('click', async () => {
   const url = current().job.url;
-  try { await navigator.clipboard.writeText(url); usedLinks.add(url); toast('Link post disalin.'); }
-  catch (e) { toast('Tidak bisa menyalin: ' + url); }
+  try { await navigator.clipboard.writeText(url); usedLinks.add(url); toast(t('copied')); }
+  catch (e) { toast(t('copy_fail', { url })); }
 });
 $('lbRemove').addEventListener('click', async () => {
   try {
     await api('/api/remove', { job: current().job.id });
     closeLightbox();
-    toast('Dihapus dari galeri. File tetap ada di folder.');
+    toast(t('removed'));
     refresh();
-  } catch (e) { toast(e.message); }
+  } catch (e) { warn(e); }
 });
 
 /* ------------------------------------------------------------ laci pengaturan */
@@ -952,19 +1153,19 @@ async function saveFolder() {
   try {
     await api('/api/config', { download_dir: $('folder').value });
     folderDirty = false;
-    toast('Folder simpan diganti.');
+    toast(t('folder_changed'));
     refresh();
-  } catch (e) { toast(e.message); }
+  } catch (e) { warn(e); }
 }
 $('savefolder').addEventListener('click', saveFolder);
 $('pick').addEventListener('click', async () => {
   try {
-    const res = await api('/api/pick-folder', {});
+    const res = await api('/api/pick-folder', { title: t('pick_title') });
     if (res.path) { $('folder').value = res.path; await saveFolder(); }
-  } catch (e) { toast(e.message); }
+  } catch (e) { warn(e); }
 });
 $('cookies').addEventListener('change', () => {
-  api('/api/config', { cookies: $('cookies').value }).then(() => { toast('Pengaturan login disimpan.'); refresh(); }).catch((e) => toast(e.message));
+  api('/api/config', { cookies: $('cookies').value }).then(() => { toast(t('login_saved')); refresh(); }).catch(warn);
 });
 $('quit').addEventListener('click', async () => {
   try { await api('/api/quit', {}); } catch (e) { /* server sudah mati */ }
@@ -986,9 +1187,13 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '/' && tag !== 'input' && tag !== 'textarea') { e.preventDefault(); $('links').focus(); }
 });
 
+/* ------------------------------------------------------------ mulai */
+const FOUR = ['instagram', 'tiktok', 'facebook', 'x'];
+$('eyebrow').innerHTML = FOUR.map((p) => brand(p, '', 14)).join('');
+$('emptyOrbs').innerHTML = FOUR.map((p) => brand(p, '', 24)).join('');
 applyTheme();
+applyStatic();
 setMode('auto');
-$('orb').innerHTML = ICON.arrow;
 updateInput();
 refresh();
 </script>

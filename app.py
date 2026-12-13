@@ -1,4 +1,4 @@
-"""Sosmed Downloader - unduh video/foto dari Instagram, TikTok, Facebook, dan X.
+"""Comot - comot video/foto dari Instagram, TikTok, Facebook, dan X.
 
 Server kecil yang hanya bisa diakses dari komputer ini (127.0.0.1).
 Video diunduh dengan yt-dlp, foto dengan gallery-dl.
@@ -34,14 +34,16 @@ import yt_dlp  # noqa: E402
 from yt_dlp.utils import DownloadCancelled  # noqa: E402
 
 APP_DIR = Path(__file__).resolve().parent
-APP_ID = "sosmed-downloader"
+APP_ID = "comot"
+APP_VERSION = "1.3.0"
 HOST = "127.0.0.1"
 BASE_PORT = 8765
 CONFIG_PATH = APP_DIR / "config.json"
 HISTORY_PATH = APP_DIR / "history.json"
 HISTORY_LIMIT = 300
 COOKIE_FILE = APP_DIR / "cookies.txt"
-DEFAULT_DIR = Path.home() / "Downloads" / "Sosmed Downloader"
+ASSETS = {"/icon.svg": "image/svg+xml", "/icon.png": "image/png"}
+DEFAULT_DIR = Path.home() / "Downloads" / "Comot"
 IDLE_EXIT_SECONDS = 300
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -193,9 +195,9 @@ def run_ytdlp(job: dict, dest: Path, audio_only: bool) -> list[str]:
             detail = f"{human(done)} / {human(total)}" if total else human(done)
             if d.get("speed"):
                 detail += f" · {human(d['speed'])}/s"
-            set_job(job, progress=round(done * 100 / total, 1) if total else None, detail=detail)
+            set_job(job, phase="downloading", progress=round(done * 100 / total, 1) if total else None, detail=detail)
         elif status == "finished":
-            set_job(job, progress=100, detail="Memproses file…")
+            set_job(job, phase="processing", progress=100, detail="")
 
     ffmpeg = ffmpeg_path()
     opts: dict = {
@@ -215,7 +217,7 @@ def run_ytdlp(job: dict, dest: Path, audio_only: bool) -> list[str]:
         opts["ffmpeg_location"] = ffmpeg
     if audio_only:
         if not ffmpeg:
-            raise RuntimeError("Mode Audio butuh ffmpeg, tapi ffmpeg tidak ditemukan di komputer ini.")
+            raise RuntimeError("NO_FFMPEG: audio mode needs ffmpeg, but it was not found on this computer.")
         opts["format"] = "ba/b"
         opts["postprocessors"] = [
             {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}
@@ -297,14 +299,14 @@ def run_gallery(job: dict, dest: Path) -> list[str]:
         if os.path.isfile(candidate):
             if candidate not in files:
                 files.append(candidate)
-                set_job(job, progress=None, detail=f"{len(files)} file terunduh…")
+                set_job(job, progress=None, phase="photos", count=len(files), detail="")
         else:
             messages.append(line)
     proc.wait()
     job["_proc"] = None
     if not files and not job.get("_cancel"):
         errors = [m for m in messages if "[error]" in m] or messages
-        text = re.sub(r"^\[[^\]]+\]\[[^\]]+\]\s*", "", errors[-1]) if errors else "Tidak ada foto yang ditemukan di link ini."
+        text = re.sub(r"^\[[^\]]+\]\[[^\]]+\]\s*", "", errors[-1]) if errors else "No photos found at this link."
         raise RuntimeError(clean_error(text))
     return files
 
@@ -341,7 +343,7 @@ def process(job: dict) -> None:
         if job.get("_cancel") or job["id"] not in jobs:
             drop_job(job)
             return
-        set_job(job, status="running", detail="Mengambil info post…")
+        set_job(job, status="running", phase="fetching", detail="")
         mode = job["mode"]
         folder = PLATFORM_NAMES.get(job["platform"], "Lainnya")
         files: list[str] = []
@@ -350,7 +352,7 @@ def process(job: dict) -> None:
             dest = download_dir() / folder
             dest.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            set_job(job, status="error", error=f"Folder simpan tidak bisa dibuat: {exc}", detail="")
+            set_job(job, status="error", phase="error", error="folder", error_detail=str(exc), detail="", finished=time.time())
             return
 
         if mode in ("auto", "video", "audio"):
@@ -365,7 +367,7 @@ def process(job: dict) -> None:
 
         has_video = any(file_kind(f) == "video" for f in files)
         if mode == "photo" or (mode == "auto" and not has_video):
-            set_job(job, progress=None, detail="Mencari foto…")
+            set_job(job, progress=None, phase="photos", count=0, detail="")
             try:
                 for path in run_gallery(job, dest):
                     if path not in files:
@@ -377,21 +379,23 @@ def process(job: dict) -> None:
             return
 
         if files:
-            set_job(job, status="done", progress=100, detail="", finished=time.time(),
+            set_job(job, status="done", phase="done", progress=100, detail="", finished=time.time(),
                     files=[file_entry(f) for f in files],
                     title=job.get("title") or os.path.basename(files[0]))
             save_history()
             return
 
-        raw = " | ".join(dict.fromkeys(errors)) or "Tidak ada media yang bisa diunduh."
-        if any(needs_login(e) for e in errors):
-            friendly = ("Post ini butuh login atau bersifat privat. Buka Pengaturan, pilih browser "
-                        "tempat kamu sudah login ke akunmu, lalu coba lagi.")
+        raw = " | ".join(dict.fromkeys(errors)) or "No downloadable media found."
+        if "NO_FFMPEG" in raw:
+            code = "ffmpeg"
+        elif any(needs_login(e) for e in errors):
+            code = "login"
         elif "unsupported url" in raw.lower():
-            friendly = "Link ini tidak dikenali. Pastikan yang ditempel adalah link post, bukan link profil atau beranda."
+            code = "unsupported"
         else:
-            friendly = "Gagal mengunduh. Cek lagi link-nya, atau jalankan Update.bat kalau situsnya baru berubah."
-        set_job(job, status="error", error=friendly, error_detail=raw, detail="", progress=None,
+            code = "failed"
+        # "error" berisi kode; teksnya (Indonesia/Inggris) disusun di tampilan.
+        set_job(job, status="error", phase="error", error=code, error_detail=raw, detail="", progress=None,
                 finished=time.time())
 
 
@@ -426,7 +430,7 @@ def load_history() -> None:
         if not files or not isinstance(url, str):
             continue
         job = new_job(url, item.get("mode") if item.get("mode") in MODES else "auto")
-        job.update(status="done", progress=100, detail="", files=files,
+        job.update(status="done", phase="done", progress=100, detail="", files=files,
                    title=str(item.get("title") or files[0]["name"])[:140],
                    uploader=str(item.get("uploader") or "")[:60],
                    created=float(item.get("created") or time.time()),
@@ -445,7 +449,9 @@ def new_job(url: str, mode: str) -> dict:
         "title": "",
         "uploader": "",
         "progress": None,
-        "detail": "Menunggu giliran…",
+        "phase": "queued",
+        "count": 0,
+        "detail": "",
         "files": [],
         "error": "",
         "error_detail": "",
@@ -486,22 +492,22 @@ def pkg_version(name: str) -> str:
         return "?"
 
 
-def pick_folder(initial: str) -> str | None:
+def pick_folder(initial: str, title: str) -> str | None:
     code = (
         "import sys, tkinter as tk\n"
         "from tkinter import filedialog\n"
         "root = tk.Tk(); root.withdraw(); root.attributes('-topmost', True)\n"
-        "print(filedialog.askdirectory(initialdir=sys.argv[1], title='Pilih folder simpan') or '')\n"
+        "print(filedialog.askdirectory(initialdir=sys.argv[1], title=sys.argv[2]) or '')\n"
     )
     python = Path(sys.executable).with_name("python.exe")
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     result = subprocess.run(
-        [str(python if python.is_file() else sys.executable), "-c", code, initial],
+        [str(python if python.is_file() else sys.executable), "-c", code, initial, title],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         env=env, creationflags=NO_WINDOW, timeout=600,
     )
     if result.returncode != 0:
-        raise RuntimeError("Jendela pilih folder tidak bisa dibuka. Ketik saja alamat foldernya.")
+        raise RuntimeError("picker")
     path = result.stdout.strip()
     return os.path.normpath(path) if path else None
 
@@ -509,7 +515,7 @@ def pick_folder(initial: str) -> str | None:
 # ----------------------------------------------------------------- server HTTP
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "SosmedDownloader"
+    server_version = "Comot"
 
     def log_message(self, *_args) -> None:
         pass
@@ -561,6 +567,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
+        elif path in ASSETS:
+            try:
+                body = (APP_DIR / "assets" / path[1:]).read_bytes()
+            except OSError:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", ASSETS[path])
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "max-age=3600")
+            self.end_headers()
+            self.wfile.write(body)
         elif path == "/api/ping":
             self.send_json({"app": APP_ID})
         elif path == "/api/state":
@@ -572,6 +590,7 @@ class Handler(BaseHTTPRequestHandler):
                 "config": {"download_dir": str(download_dir()), "cookies": config["cookies"]},
                 "ffmpeg": bool(ffmpeg_path()),
                 "cookie_file": COOKIE_FILE.is_file(),
+                "version": APP_VERSION,
                 "versions": {"yt-dlp": pkg_version("yt-dlp"), "gallery-dl": pkg_version("gallery-dl")},
             })
         elif path.startswith("/files/"):
@@ -641,7 +660,7 @@ class Handler(BaseHTTPRequestHandler):
             raw_urls = re.split(r"\s+", str(data.get("text") or ""))
             urls = list(dict.fromkeys(u for u in (normalize_url(r) for r in raw_urls) if u))[:25]
             if not urls:
-                self.send_json({"error": "Tempel dulu link post yang mau diunduh."}, 400)
+                self.send_json({"error": "no_links"}, 400)
                 return
             self.send_json({"added": [add_job(u, mode)["id"] for u in urls]})
 
@@ -652,12 +671,12 @@ class Handler(BaseHTTPRequestHandler):
             if isinstance(folder, str) and folder.strip():
                 target = Path(folder.strip()).expanduser()
                 if not target.is_absolute():
-                    self.send_json({"error": "Tulis alamat folder lengkap, misalnya D:\\Video."}, 400)
+                    self.send_json({"error": "folder_relative"}, 400)
                     return
                 try:
                     target.mkdir(parents=True, exist_ok=True)
                 except OSError as exc:
-                    self.send_json({"error": f"Folder tidak bisa dipakai: {exc}"}, 400)
+                    self.send_json({"error": "folder_bad", "detail": str(exc)}, 400)
                     return
                 config["download_dir"] = str(target)
             save_config()
@@ -665,16 +684,16 @@ class Handler(BaseHTTPRequestHandler):
 
         elif path == "/api/pick-folder":
             try:
-                chosen = pick_folder(str(download_dir()))
+                chosen = pick_folder(str(download_dir()), str(data.get("title") or "Pilih folder")[:80])
             except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
-                self.send_json({"error": str(exc)}, 500)
+                self.send_json({"error": "picker"}, 500)
                 return
             self.send_json({"path": chosen})
 
         elif path in ("/api/open", "/api/reveal"):
             target = self.job_file(data.get("job"), data.get("file", 0))
             if not target:
-                self.send_json({"error": "File sudah tidak ada di folder."}, 404)
+                self.send_json({"error": "file_gone"}, 404)
                 return
             if path == "/api/open":
                 os.startfile(target)  # noqa: S606 - file hasil unduhan sendiri
@@ -688,7 +707,7 @@ class Handler(BaseHTTPRequestHandler):
                 folder.mkdir(parents=True, exist_ok=True)
                 os.startfile(folder)  # noqa: S606
             except OSError as exc:
-                self.send_json({"error": str(exc)}, 500)
+                self.send_json({"error": "open_failed", "detail": str(exc)}, 500)
                 return
             self.send_json({"ok": True})
 
@@ -705,7 +724,7 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 job = jobs.get(str(data.get("job")))
             if not job:
-                self.send_json({"error": "Unduhan itu sudah tidak ada di daftar."}, 404)
+                self.send_json({"error": "job_gone"}, 404)
                 return
             active = job["status"] in ("queued", "running")
             if path == "/api/cancel" and active:
@@ -713,7 +732,7 @@ class Handler(BaseHTTPRequestHandler):
                 if job["status"] == "queued":
                     drop_job(job)
                 else:
-                    set_job(job, detail="Membatalkan…")
+                    set_job(job, phase="cancelling")
                     proc = job.get("_proc")
                     if proc is not None:
                         try:
@@ -792,7 +811,7 @@ def main() -> None:
     server.daemon_threads = True
     load_history()
     url = f"http://{HOST}:{server.server_address[1]}/"
-    print(f"Sosmed Downloader berjalan di {url}")
+    print(f"Comot jalan di {url}")
     threading.Thread(target=idle_watchdog, args=(server,), daemon=True).start()
     if show_ui:
         open_ui(url)
